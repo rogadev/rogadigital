@@ -154,7 +154,7 @@ If the request is genuinely cross-cutting (e.g. "rename a token used in 30 files
 
 ### Status at creation time
 
-Default new issues to **`status: needs-triage`** unless the user explicitly says otherwise. Don't apply `status: in-progress` (owned by `/next`), `status: needs-review` (PR-side, set when a PR opens), or `status: blocked` (apply only when there's a real blocker named in the body).
+Default new issues to **`status: needs-triage`** unless the user explicitly says otherwise. Don't apply `status: in-progress` (was owned by the retired `/next`; set by hand now), `status: needs-review` (PR-side, set when a PR opens), or `status: blocked` (apply only when there's a real blocker named in the body).
 
 Wait for explicit confirmation. Do not run `gh issue create` until the user says go.
 
