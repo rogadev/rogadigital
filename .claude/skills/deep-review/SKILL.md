@@ -2,14 +2,14 @@
 name: deep-review
 description: Deep review of a branch or range in rogadigital.com (Astro 7 with Svelte 5 islands on Vercel), sized to what changed. Use when the user says "/deep-review", "review my branch", "review my changes", "review dev before the PR", "review PR #N", or "is this ready to merge". Prefer it over the built-in /code-review in this repo.
 argument-hint: "[ref | a..b | #PR | working] [quick | full] [auto]"
-based-on: orc-review@1.22.0
-template: 4
-template-reviewed: 4
+based-on: orc-review@2.5.1
+template: 5
+template-reviewed: 5
 ---
 
 # Deep review: rogadigital.com
 
-This is a project profile for orc-pack's `orc-review` skill. Invoke the `orc-review` skill with `$ARGUMENTS (profile: .claude/skills/deep-review/SKILL.md)` and run its workflow with the profile below. Edit only the profile; the workflow lives in `orc-review` and updates with the pack. The pack's generic lanes are the base; **Repo lanes** adds this project's specialists only where the base is thin.
+This is a project profile for orc-pack's `orc-review` skill. First check that this repo's own `.claude/` holds `skills/orc-review/SKILL.md`, `skills/orc/references/standards/`, and, in `agents/`, every generic lane `orc-review` dispatches (`quality-reviewer`, `security-reviewer`, `architecture-reviewer`, `ui-reviewer`, `test-coverage-reviewer`, `comment-reviewer`, `fallow`, `usages`, `verifier`, `lint`, `typecheck`, and `test`). When any is missing, even if `~/.claude/` or a plugin has it, stop: name the missing pieces, say the fix is `/orc-review update`, which installs them at project scope to commit with this profile, and run no lanes. Never run a partial review. Otherwise invoke the `orc-review` skill with `$ARGUMENTS (profile: .claude/skills/deep-review/SKILL.md)` and run its workflow with the profile below. Edit only the profile; the workflow lives in `orc-review` and updates with the pack. The pack's generic lanes are the base; **Repo lanes** adds this project's specialists only where the base is thin.
 
 ## Stack
 
@@ -31,7 +31,7 @@ Check-only commands for the gate. **When** is `always`, a path condition, or `re
 
 `format:check` and `lint` (`oxlint && eslint .`) only read. `pnpm check` writes the gitignored `.astro/`. CI never runs `pnpm test`, so the gate is often the only place the unit tests run before merge. The build is a reminder, not a gate step, because the `demoSnapshots` integration (`src/integrations/demo-snapshots.ts`) re-captures any snapshot older than 7 days into the committed `public/demos/` at build start, so running it can change tracked files. CI builds every pull request to `dev` and `main`.
 
-**Never run:** `pnpm ready`, `pnpm fix`, `pnpm format`, `pnpm lint:fix` (they rewrite files), `pnpm build` (can rewrite `public/demos/`), `pnpm sync:paceline` (rewrites `src/data/paceline-scenes.json`), and anything under `vercel`.
+**Never run:** `pnpm ready`, `pnpm fix`, `pnpm format`, `pnpm lint:fix` (they rewrite files), `pnpm build`, `pnpm devo`, and `pnpm dev` / `astro dev` except where the ui-reviewer Extra focus allows it for rendering (each can rewrite `public/demos/` through `src/integrations/demo-snapshots.ts`), `pnpm sync:paceline` (rewrites `src/data/paceline-scenes.json`), and anything under `vercel`.
 
 ## Platform constraints
 
@@ -53,7 +53,6 @@ Each row tells orc-review which surface a path is, and a path may sit in several
 | Server               | `api/**`                                                                                                                                                                                                                                                                                                 |               |
 | Data                 | None: no database. Content collections and `src/data/` are UI; browser storage (the `theme` key) is Logic.                                                                                                                                                                                              |               |
 | UI                   | `src/pages/**/*.astro`, `src/layouts/**`, `src/components/**`, `src/styles/**`, `src/content/**`, `src/data/**`, `src/consts.ts`, `src/assets/**`, `public/embeds/**`                                                                                                                                    |               |
-| Tests                | `tests/**`                                                                                                                                                                                                                                                                                               |               |
 | Config and infra     | `astro.config.mjs`, `svelte.config.js`, `tsconfig.json`, `src/content.config.ts`, `vercel.json`, `package.json`, `pnpm-workspace.yaml`, `.github/**`, `eslint.config.js`, `.oxlintrc.json`, `.prettierrc.json`, `.prettierignore`                                                                        |               |
 | UI (accessibility)   | `src/pages/**/*.astro`, `src/layouts/**`, `src/components/**`, `src/styles/**`, `src/content/**`, `public/embeds/**`                                                                                                                                                                                     | `review-a11y` |
 | UI (copy)            | `src/pages/**`, `src/layouts/**`, `src/components/**`, `src/content/**`, `src/data/**`, `src/consts.ts`, `src/lib/og-pages.ts`, `src/lib/schema.ts`, `api/**`                                                                                                                                             | `review-copy` |
@@ -75,7 +74,7 @@ Each lane is an agent in `.claude/agents/` that follows orc-review's repo-lane c
 
 ## Ignore
 
-Paths left out of the diff the reviewers read: `public/demos/**` (committed snapshots the build writes; review `src/integrations/demo-snapshots.ts` instead), `src/data/paceline-scenes.json` (generated by `pnpm sync:paceline`), `docs/archive/**` (historical Beads data), `.claude/agent-memory/**`.
+Paths left out of the diff the reviewers read: `public/demos/**` (committed snapshots the build writes; review `src/integrations/demo-snapshots.ts` instead), `src/data/paceline-scenes.json` (generated by `pnpm sync:paceline`), `docs/archive/**` (historical Beads data).
 
 ## Architecture
 
@@ -87,19 +86,19 @@ Paths left out of the diff the reviewers read: `public/demos/**` (committed snap
 - **Svelte 5 runes only:** `$props`, `$state`, `$derived`, `$effect`, snippets, `onclick`, callback props. `svelte.config.js` doesn't force runes mode, so legacy `export let`, `$:`, `<slot />`, `on:click`, or `createEventDispatcher` compile silently; each is a finding. Component order follows `CLAUDE.md`.
 - **Where the repo overrides the playbooks:** forms post to the root `api/` Vercel functions, not `astro:actions`; env is read with `import.meta.env` (client, `PUBLIC_` only) and `process.env` (in `api/_lib/`), not `astro:env` or a config module. There is no component, end-to-end, or accessibility test setup, so `.astro` and `.svelte` rendering is covered by `astro check`, the build, and review; testable logic is pure code in `api/_lib/` and `src/lib/`, and modules that import `satori`, `sharp`, or `astro:*` can't run under Vitest (tests mirror such logic as literals, as `tests/og-coverage.test.ts` does).
 - **Conventions:** TypeScript with `import type`; PascalCase components, kebab-case routes; Prettier owns formatting (tabs, single quotes, width 100), so formatting is never a finding. No raw smart quotes or non-breaking spaces in `.ts`, `.astro`, `.svelte`, or `.html`; markup encodes them as entities. Never call Ryan an "engineer" anywhere, including meta, JSON-LD, alt text, and OG titles (a protected title in BC).
-- **Known pre-existing gaps** (count only where a change interacts): no skip link and no `id` on the `<main>` in `src/layouts/Base.astro`; `InquiryForm.svelte` shows its error with `text-red-600 dark:text-red-400` (raw palette plus `dark:`); its success message promises "two business days" (also `src/lib/og-pages.ts`) while `/contact/` and the rest of the site promise 48 hours; work entries with `status: 'draft'` still build a page and an OG image (`src/pages/work/[...slug].astro` and `src/pages/og/work/[...slug].png.ts` don't filter); `src/components/home/ClientLogos.astro` and `src/components/home/Industries.astro` (the only users of `Marquee.astro`) are rendered nowhere; `src/assets/blog-placeholder-*.jpg` and `src/assets/fonts/atkinson-*.woff` are unused; `CLAUDE.md` still says `/support` is the only server piece and the recipient lives in `api/support.ts`.
+- **Known pre-existing gaps** (count only where a change interacts): no skip link and no `id` on the `<main>` in `src/layouts/Base.astro`; `InquiryForm.svelte` shows its error with `text-red-600 dark:text-red-400` (raw palette plus `dark:`); its shared success card (`InquiryForm.svelte`) promises "two business days" on every form, while `/contact/` and the sales pages promise 48 hours (the support path's two business days, in `support.astro` and the support card in `src/lib/og-pages.ts`, is intended); work entries with `status: 'draft'` still build a page and an OG image (`src/pages/work/[...slug].astro` and `src/pages/og/work/[...slug].png.ts` don't filter), and `src/pages/services/index.astro` can pick a draft as a service's proof; `src/components/home/ClientLogos.astro` and `src/components/home/Industries.astro` (the only users of `Marquee.astro`) are rendered nowhere; `src/assets/blog-placeholder-*.jpg` and `src/assets/fonts/atkinson-*.woff` are unused; `CLAUDE.md` still says `/support` is the only server piece and the recipient lives in `api/support.ts`.
 
 ## Intentional non-issues
 
 - Static output with no SSR adapter; don't recommend SSR, ISR, or an adapter unless the change needs one.
 - No accounts, login, sessions, database, or CORS and CSRF configuration: the endpoints are public by design, protected by Turnstile plus the `website` honeypot, not by a rate limiter in code (Vercel's platform limits apply).
 - The honeypot returns a fake `200 { ok: true }` on purpose, so bots learn nothing.
-- `PUBLIC_TURNSTILE_SITE_KEY` is meant to be public, and the Turnstile script loads from `challenges.cloudflare.com` without SRI because Cloudflare forbids pinning it.
+- `PUBLIC_TURNSTILE_SITE_KEY` is meant to be public, and the Turnstile script loads from `challenges.cloudflare.com` without SRI because Cloudflare updates the script in place: "Proxying or caching this file will cause Turnstile to fail when future updates are released." (https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/).
 - `api/_lib/validation.ts` importing `../../src/consts.js` is the sanctioned direction; only `src/` importing `api/` is a problem.
 - The benchmarks chart uses `client:load` on purpose (comment in `src/pages/labs/benchmarks.astro`).
 - The accent written as an arbitrary value (`text-[var(--color-accent)]`), and the islands' `[var(--color-*)]` classes, resolve to the same tokens as the named utilities.
 - `EmbeddedPage.astro` reaches into its same-origin embed's DOM by design.
-- Live `DemoFrame.astro` iframes use `sandbox="allow-scripts allow-same-origin"` for cross-origin demo sites Ryan owns; the same-origin snapshot fallback gets an empty sandbox.
+- Preview `DemoFrame.astro` iframes (with `href`) use `sandbox="allow-scripts allow-same-origin"`, and interactive ones (no `href`) are unsandboxed on purpose, for cross-origin demo sites Ryan owns; the same-origin snapshot fallback gets an empty sandbox.
 - English only (`docs/BRIEF.md` section 9); no i18n, no CMS, no newsletter.
 - Static pages carry no sitemap `lastmod` (comment in `astro.config.mjs`); only insights do.
 - `_references/` is excluded from lint and TypeScript on purpose.

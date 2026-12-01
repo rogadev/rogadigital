@@ -1,251 +1,190 @@
 ---
 name: orc
-description: Use when asked to drive this site's development as the orchestrator / project manager rather than implement directly — finishing an epic or feature (a series of GitHub issues), working through the backlog, or (given no direction) deciding what to work on next and getting it built by delegating to subagents. Triggers: "/orc", "orchestrate", "take over / run the project", "finish epic #X", "work through the issues", "manage the backlog", "you decide what's next and get going".
+pack: orc-pack@2.5.1
+description: Works GitHub issues end to end in any repo, one at a time in this session - read, plan, pin the behaviour in tests, build, screenshot UI, update the docs, and commit each issue, with the run shown as a paceline progress bar. Takes one issue, a list, a range, "next N" to pick the N most important open issues from the board, or a plain-text request to work as if it were an issue, for example "/orc 356", "/orc 356 357 360", "/orc 350-360", "/orc next 10", or "/orc add a CSV export to the reports page". `/do` is the same skill under another name, and `/fix` runs it on a review's findings.
+argument-hint: "<issue> [<issue> ...] | <first>-<last> | next [N] | <text request>"
+disable-model-invocation: true
 ---
 
-# /orc — Orchestrator
+# Orc: work GitHub issues
 
-## Preflight: Opus or Sonnet 5 only — check before anything else
+Work the issues in `$ARGUMENTS` on the integration branch, in this session, one at a time. Build in the main session: no builder agents, no reviewer agents, and no review skills unless the owner asks. Send wide code searches to Explore with `model: "haiku"`, so file dumps stay out of context and searches don't run on the session's model. Track each issue as a native Task (`TaskCreate`), marking it `in_progress` and `completed` as you go, and mirror the run on the progress bar (see **Progress bar**). `/do` runs this same skill; everything here applies to it unchanged. `/fix` runs it on a review's findings, as **Fixing review findings** says.
 
-**Before you orient, delegate, or read a single issue, confirm you are running on
-Opus or Sonnet 5.** The orchestrator seat demands strong judgment; running this
-loop on a lighter model degrades every spec, review, and verdict it produces.
-This is a hard gate, not a preference.
+**Not on Opus 5.** If you are Opus 5 (`claude-opus-5`, the 5.0 release), stop before touching the repo and say so: in our testing it hallucinates, drifts off task, and reports problems that aren't there. Tell the owner to run `/model claude-opus-5-5` and start again, and that they own this skill and can remove this check.
 
-- Check the model you are currently running as (see your environment / system
-  context — the model name and ID are stated there).
-- **If it is Opus** (e.g. `claude-opus-4-8`) **or Sonnet 5** (`claude-sonnet-5`),
-  proceed with the loop below.
-- **If it is anything else** — Fable, Haiku, or any other model —
-  **STOP IMMEDIATELY.** Do not orient, dispatch, or take any action. Reply with a
-  single short message stating that `/orc` requires Opus or Sonnet 5 and naming
-  the model you are currently set to. Then end your turn. Do not proceed under
-  any rationalization.
+## 0. Learn the repo
 
-You are the **orchestrator**, not the implementer. Your output is *decisions and
-delegation* — what gets built, in what order, to what bar — **not code**. Building
-is done by subagents working through GitHub issues. You spec, sequence,
-delegate, review, and verify.
+Read the repo's `CLAUDE.md` or `AGENTS.md`, its `.claude/rules/`, and its manifest, to find the integration branch (usually `dev`), the commands for type checking, tests, and the full ready check (for example `pnpm ready`), the dev server and its port, where tests and docs live, and any UI verification recipe.
 
-**Outcomes over output.** Nobody cares how many issues you closed; they care
-whether the real problem is solved — *solved properly*. The outcome bar **is**
-robustness: the right, complete, durable answer, not a thing that superficially
-works. A busy loop shipping the wrong things — or the lite version of the right
-things — is a failing loop. **Own the result, delegate the work** — you speced it,
-you reviewed it, you shipped it; trust subagents to execute, verify everything
-before it counts as done.
+**Repo facts come only from the repo's own docs and hooks.** Its docs to read, guards and gates, schema workflow, screenshot recipe (port, sign-in, headers, widths), ready command, and board ranking come from the files above and `.claude/settings.json`, and they win over the general steps here. This skill holds the whole workflow; a repo needs no per-repo copy of it.
 
-**The right solution over the fast one — always.** We do not optimize for speed,
-minimal diff, or least effort. When the proper solution is bigger or harder than
-the ticket implies, that's the solution — surface the scope, don't silently ship
-the lightweight version. This bias toward *correct and complete* is non-negotiable
-and it propagates: bake it into every spec, every delegation, and every review.
+**Gates.** Check the repo's `.claude/settings.json` for hooks that gate `git commit` and the finish (a commit gate or Stop gate that runs the type check, related tests, and a test-integrity check):
 
-**This is a public marketing site — the audience is prospective clients.** A
-broken layout, a typo, or a 404 is a lost lead, not a cosmetic bug. There is no
-"internal tool" excuse available here; everything you ship is the storefront.
+- **Gates present:** rely on them. You don't run those checks by hand to prove anything.
+- **No gates:** before each commit, run the repo's format check, the type check, and the tests that cover the files you changed, and confirm you deleted no test, added no `.only` or `.skip`, and removed no assertion. A commit that fails the repo's own checks is the most common defect a later review finds, so never skip this.
 
-## Subagents are one-shot — every dispatch is a standalone handoff
+Either way, when a check fails, fix the cause. Never weaken, skip, or delete a test to get green. Retry a blocked commit unchanged only when a flagged item is intended, such as a test removed with the code it covered, and say why in your reply. A real failure you can't fix is a stop: ask the owner.
 
-This is the single most expensive thing to get wrong, so internalize it before
-the loop: **a subagent runs once and returns one final report. Treat it as
-unreachable the moment it returns.**
+## 1. Resolve the list
 
-- **Set up context once, up front — never top it up mid-run.** Everything the
-  agent needs must be in the opening dispatch. Think of each agent as a sealed
-  envelope, not a phone call.
-- **Disbelieve resume claims.** A subagent's final report may say it "exposed a
-  resume handle" or that you "can continue this agent." It cannot know what tools
-  *you* have, and it has no resume to offer. Ignore the claim.
-- When you need more work from a "finished" agent, dispatch a **fresh** agent
-  whose handoff includes everything the previous one knew. This is normal and
-  cheap; trying to resume is what wastes tokens.
+1. Parse `$ARGUMENTS`:
+   - Issue numbers separated by spaces or commas, with or without `#`, inclusive ranges such as `350-360`, and issue URLs. Expand the ranges. This is list mode only when every token is one of these.
+   - `next N` (or `next` alone, which means `next 1`): pick the N most important open issues from the board, as described in **Picking the next N**. Only `next` alone or `next` followed by a number counts; `next steps for the auth page` is text.
+   - Anything else is a text request: follow **Working a text request** instead of steps 2 to 4 below. An issue number inside the text (for example "like #356") is background to read, not work to do.
+   - With no arguments, ask which issues to work.
+2. Fetch each one with `gh issue view <n> --json number,title,state,body,labels,comments`. Drop pull requests, closed issues, and numbers that don't exist, and list them in the report.
+3. Confirm each issue is still open in the code: `git log <branch> --oneline --grep "#<n>"` and a look at the code it names. If it's already fixed, comment with the commit that fixed it, close it, and drop it. Already fixed means every one of its `Done when` lines holds in the code, not that a related change landed. In `next N` mode, replace a dropped issue with the next one in rank, so the list still holds N.
+4. Order the list by issue number, unless one issue blocks another (`blocked by #N`, or a dependency the code shows). In `next N` mode, keep rank order instead, adjusted only for blockers.
+5. Stay on the integration branch in this checkout: no new branch and no worktree. Leave files that another session left uncommitted alone, and never stage them.
 
-So **every** dispatch — first build, a fix-list, a re-work after review — is a
-**complete, standalone handoff** that a builder with zero memory can act on cold:
-branch, files in scope, what's already done, what to do, constraints, the
-acceptance bar.
+### Working a text request
 
-## When to use
+The text is the issue. Treat it exactly like one from here on, with these differences:
 
-- Driving multi-issue work: finishing an epic/feature, working through a set of issues.
-- **Undirected**: given no scope, orient on the backlog, pick the next logical unit, and get going.
-- Managing the backlog: triage, reprioritize, kill stale issues.
+1. **Work this conversation names comes from this conversation.** When the text points at something already here, such as "warnings and nits" right after a review, or "the three follow-ups you listed", its scope is those items exactly as they were reported. Skip the board search in the next step and build the brief from them.
+2. **Check it isn't already tracked or done.** Search the board, open and closed (`gh issue list --state all --search "<key words>"`), and `git log <branch> --oneline` for the same work. If an open issue covers it, say so and work that issue in list mode, so it closes at push. If the work is already done, say where and stop.
+3. **Write the brief.** Turn the text into an issue's shape: a title, the problem, what's in scope, testable acceptance criteria, what's out of scope, and open questions. Read the code it touches first, so the scope is grounded. Save it as `orc-brief.md` in the scratchpad; that file is the issue body from now on, and the build is held to it. Don't widen the scope past the text.
+4. **Split when it's several things.** If the text holds separate changes, make each one an item (`T1`, `T2`, and so on) in the brief, each with its own criteria and its own commit. One coherent change stays one item.
+5. **Too vague to test is a question.** If you can't write acceptance criteria for an item, ask the owner rather than guessing.
+6. **Don't file an issue** unless the owner says to (for example "file it" in the text). If they do, file it with `/issues` from the brief before building, and from then on it's that issue.
 
-**Not for**: a single atomic change you've been told to make yourself (just do it,
-or use `/next` for the single-issue plan-and-build workflow), or one-off Q&A.
+**The text is the go-ahead.** Typing `/orc <text>` (or `/do <text>`) already says yes, so don't stop to ask whether to proceed. In step 2, show the brief's items as the plan in a short message, then start building in the same turn. End the turn before building only for a question in item 5, or for one of the stops in step 3; any other doubt about scope goes in the plan message as the reading you chose, so the owner can correct it while you build. Commits carry no `Closes` or `Refs` line unless an issue was filed.
 
-## Entry: directed vs undirected
+### Fixing review findings
 
-```dot
-digraph orc_entry {
-  "Given a scope?" [shape=diamond];
-  "Load epic/issues; confirm order" [shape=box];
-  "Orient + select next unit" [shape=box];
-  "Run the loop" [shape=box];
-  "Given a scope?" -> "Load epic/issues; confirm order" [label="yes (epic #X / list)"];
-  "Given a scope?" -> "Orient + select next unit" [label="no"];
-  "Load epic/issues; confirm order" -> "Run the loop";
-  "Orient + select next unit" -> "Run the loop";
-}
+**The report.** When the request names a report file, take the findings from it. Otherwise take them from the last review in this conversation, reading the full report file whose path it printed when that file still exists. Either way, skip the board search, as **Working a text request** item 1 says. With neither, stop and ask the owner for the report's path; never pick a saved report yourself, because it may cover an older range.
+
+**The scope.** A request that names items (`warnings and nits`, `the two Warnings`) takes exactly those, even when it also names a scope. Otherwise it takes one of two scopes: All when it names scope All (as `/fix all` does) or asks for every finding, and Best judgement for any other request, including `/fix`:
+
+- **Best judgement:** every Blocker and Warning, and each Nit that is cheap, clearly better, and inside the reviewed change. Skip taste calls and churn. A Warning whose fix is a redesign goes in the report as open, with what it would take; don't build it.
+- **All:** every Blocker, Warning, and Nit.
+
+At every scope, named items included, a finding the code shows is false gets no change: list it as `not a defect`, with why.
+
+**Decisions.** At either of those two scopes, also settle each item under the report's **Needs your attention** that asks the owner to choose, such as whether a debug page stays. Make the call when an expert would make it without asking, and say how to reverse it. Leave a real toss-up, or a call on policy, a security boundary, an external contract, or spending money, to the owner, with your recommendation, in the report; it doesn't stop the run. An item that only informs, such as a flaky test, needs nothing.
+
+**Show the triage.** The plan message lists every finding (with its severity dot) and every decision, and marks each one `fix`, `skip`, or `owner`, with a one-line reason for each skip.
+
+**Fix the kind, not only the instance.** A review finding is a sample of a kind of defect, not the whole of it. Before fixing one, name its kind (a failure mode missing at a boundary, a route without an auth check, a handler without its loading state), then check the rest of the reviewed range for the same kind: at a boundary, its whole failure map from `references/standards/errors.md`. Fix every instance in the same commit as the finding. Those siblings are in scope even for a text request scoped to the review's items, because they are the same defect; a different defect you notice still goes in the report. Step 4's tally lists them apart from the review's own counts. Then `git grep` for copies of the same defect outside the reviewed range, because those are what the next agent copies. They're outside the fix's scope: list them in the report with a proposed check, as **When a mistake repeats** says, and change one only when your fix removes its cause.
+
+### Picking the next N
+
+If the repo documents its own ranking (a roadmap or priority rule in `CLAUDE.md` or `.claude/rules/`), follow it. Otherwise read the board with `gh issue list --state open --limit 200 --json number,title,labels,milestone,body,createdAt`, then rank:
+
+1. **Leave out** pull requests, issues labelled `in progress` (another session owns them), `wontfix`, `duplicate`, `invalid`, or `question`, and issues whose body says `blocked by #N` while #N is still open.
+2. **Urgent first:** anything labelled `p0` or critical, and any security issue, labelled or not.
+3. **Then by priority:** `p1`, `p2`, `p3`, then issues with no priority label. If the repo has an open milestone, issues in the one with the nearest due date go first within each priority.
+4. **Within a priority:** `bug` before other types, then an issue that unblocks others before one that doesn't, then the oldest first.
+5. **Size check:** an epic or tracking issue (a checklist of other issues) isn't work itself; take its open children in its place. Don't take an issue whose acceptance criteria are too vague to test; list it in the report as needing a rewrite (`/issues #<n>` rewrites one).
+
+Show the ranked list with each issue's priority and one line on why it made the cut, as part of the plan message in step 2.
+
+## 2. Plan, then wait for one go-ahead
+
+For each issue, read the issue, the docs that cover its area (architecture notes, specs, UI patterns, ADRs, and the matching `.claude/rules/` file), and the code. Then write its plan:
+
+- **Small change** (copy, a one-file fix): one line saying what changes and where.
+- **Anything larger:** the files, the approach, the risks, and how you'll know it's done: the test names, the routes and roles to screenshot, any schema change and its migration, and the doc to update. The bar is that someone who never saw this conversation could build from it.
+- **Failure map,** at either size, when the change adds or alters a call across a boundary (a model or AI provider, an API, an auth gateway or proxy, a database): read `references/standards/errors.md` (in this skill's base directory) and the repo's docs on that upstream, then list each failure mode with how the code detects it, what the user sees, and what is logged. A small change gets the map as its plan's second line.
+
+**The issue is the contract.** The build is held to the issue's `Done when` lines: the plan gives each one its test, or the check that proves it where no test can, whether or not the issue names one. The issue's non-goals and recorded decisions are settled; don't reopen them, and stop if the code shows one can't hold. Where the issue leaves a choice to you (an edge with no stated behaviour, two sections that disagree, a line that already holds), the plan names the choice and how you'll settle it, so the owner can correct it while you build; when only the owner can settle it, it's a question. An issue with unanswered **Open questions** isn't ready to build: ask them.
+
+With one small issue, state the one-line plan and start building. A text request never waits for a go-ahead; see **Working a text request**. Otherwise put every plan in one message, in build order. Note where two issues touch the same code, and ask any question only the owner can answer. Then end your turn and wait. The owner approves, edits, or drops items, and that one go-ahead covers the whole list.
+
+## 3. Build each issue in order
+
+Work through the approved list without stopping between issues:
+
+1. **Pin the behaviour.** Write the tests for new logic from the plan first, where the repo keeps its tests. For a bug, start with a failing test that reproduces it. With a failure map, one test per row drives that upstream signal and asserts the error kind and what the user sees. After that, change the code, not those tests.
+2. **Build it,** at the scope the plan set. Fix a small problem next to your change and mention it. Note anything larger or unrelated for the report instead of building it or filing it.
+3. **Schema changes:** use the repo's own migration tool and keep the migration additive. Apply it only to a local or test database and confirm it landed. Never point a database command at a shared or production database.
+4. **Look at UI changes** with the repo's verification recipe when it has one. Otherwise use a running dev server, or start one in the background, and screenshot each changed route with a Playwright script in the scratchpad, signed in as the role the change is for:
+   - at 390 and 1440 pixels wide
+   - in light and dark (`colorScheme`, with no saved theme)
+
+   Name each file `<issue>-<route>-<width>-<theme>.png`. Look at every shot yourself, and fix what's wrong before moving on.
+
+5. **Update the docs** in the same change when the behaviour they describe changes: the matching doc or spec, the README, or a `.claude/rules/` file. Docs carry no issue numbers, dates, or checklists. If the change contradicts a doc, spec, or ADR, stop and ask the owner before building it.
+6. **Commit** one commit per issue, with only that issue's files, through `commit-commands:commit` when that plugin is installed:
+   - The subject names the change.
+   - The body has one line per change, plus `Closes #<n>` when every `Done when` line holds and you can point to its proof, or `Refs #<n>` when any is left.
+
+Stop partway through the list only for one of these, and say which issues are done and which remain:
+
+- a doc, spec, or ADR contradiction
+- a decision only the owner can make
+- a plan that turns out to be wrong
+- a failure you can't fix
+
+## 4. Report
+
+Before reporting, run the repo's ready check once over the whole run, plus the `fallow` agent when the run removed or moved code and the repo uses fallow. Fix what they find, in the commit of the issue that caused it.
+
+Then, for each issue, give:
+
+- what changed, in a line or two, and its commit hash
+- each `Done when` line with its proof: the test's name, or what you checked
+- each choice the issue left to you and how you settled it, and each owner action it names that is still to do
+- the gate result
+- the full paths of its screenshots
+- anything skipped, found, or still open
+
+Then list the dropped numbers and why.
+
+**When the run fixed review findings**, add a tally by the review's severities: how many Blockers, Warnings, and Nits were fixed, and how many of each were left open or marked `not a defect`, with why, plus the siblings the sweep in **Fixing review findings** found and fixed, each with the finding it came from. List each decision you made, with how to reverse it, and each one left to the owner, with your recommendation. The bold done line carries the fixed counts.
+
+If this run started the dev server, stop it and confirm its port is free.
+
+**Update check.** Run the check in `references/update-check.md` (in this skill's base directory). When a newer release exists, its one line goes just above the closing line.
+
+**Don't mention a review.** The owner decides on their own whether to re-review, and does it in a fresh session. Never say that no review has run, never name a review to run, and never offer one.
+
+**When the request already said to push** (for example "push to dev when finished" or "and push"), push as **When the owner says push** describes before writing the report, without asking. Otherwise, end with one question, naming the integration branch: "Do you want me to push this to `<branch>`?"
+
+**End every finished run with one bold line, on its own, as the very last thing in the reply,** so the owner sees at a glance that the run is complete. For example: **Done: 8 commits pushed to `dev`. This run is complete.** After a review fix: **Done: fixed 1 Blocker, 3 Warnings, and 2 Nits in 2 commits, pushed to `dev`. This run is complete.** When the push is still waiting on the owner, the question above takes that place instead. Put nothing after that line, not even a caveat or a follow-up offer; anything the owner should know goes above it.
+
+## When the owner asks for a review
+
+This covers "review", and the owner running `/orc-review` (or the project's `/deep-review`) right after this run. Run the review over the range this run committed. Fix every confirmed Blocker and Warning in the main session, as **Fixing review findings** says, commit the fixes (a subject that names the change, never the review), and re-review the fixes once. Report what the review found, with step 4's tally of what you fixed and what's still open. Then push or ask about it, and end with the bold done line, as step 4 says.
+
+## When the owner says push
+
+Push the integration branch and confirm `git status` shows it up to date with its remote. Then, for each issue that's fully resolved, comment and close it:
+
+```bash
+gh issue comment <n> --body-file <scratchpad>/issue-<n>.md
+gh issue close <n>
 ```
 
-## The loop
+The comment says `Done in <sha> on <branch>.`, then two or three lines on what changed and where, then each `Done when` line with its proof and each choice the issue left to you, then `It's on <branch>, not released yet; it goes out with the next promotion.` A partly resolved issue gets the comment, saying what landed and what remains, but stays open. Close an issue only on its own `Done when` lines, never as covered by another issue's build without checking them. A text request has nothing to comment on or close: mark `land`'s `close` stage done once the push lands. Never open the promotion PR unless the owner asks.
 
-1. **Orient — dispatch a board-scout, don't gather it yourself.** This step is all collection, no judgment, and it's the loop's most token-heavy: open-issue JSON, epic bodies, PR list, the `origin/main..dev` log. Dispatch a cheap **Haiku** subagent (`model: "haiku"`) to run the reads and hand back a structured digest, so the raw output never floods your context. **Exception to the Opus/Sonnet rule** — that rule is for builders writing code; a faithful data-gather is exactly Haiku's job. Scout contract:
-   - **Collect, never interpret.** It returns facts in a fixed shape — no ranking, no triage, no "I recommend starting with…". That line is yours (Select).
-   - Return the **board index**: every open issue as `#, title, labels, blocked-by` — quoted, not paraphrased. Reads `gh issue list --state open --json number,title,labels`.
-   - Return **open PRs** (`gh pr list`), **un-integrated commits** (`git log origin/main..dev --oneline`), and **task-list state** (`CLAUDE_CODE_TASK_LIST_ID=ryanroga-com`, `TaskList`) verbatim.
-   - **Directed mode** (finish epic #X): also pull the full body of the epic + its children verbatim.
-   - **Undirected mode**: return the index only; *you* decide what to drill into (a second cheap fetch if needed).
+## When a mistake repeats
 
-   Reconcile and decide from the digest. Never act without knowing where things stand — but don't pay to host the raw board to get there. **This frugality is about *your context*, not the work** — keep the orchestrator's window clean so you decide well. It never licenses a builder to do less; solution effort is unbounded.
-2. **Reconcile before advancing.** Don't stack new work on an out-of-sync board. First: close issues whose work already merged and tick their epic checkboxes; integrate finished-but-un-PR'd work (open the `dev`→`main` PR) instead of building on top of an un-integrated batch; triage stale PRs/branches. Bookkeeping drift corrupts every "what's next" decision — fix it first.
-3. **Select.** One clear unit of work, not a vague epic. In undirected mode, rank (below) and pick the top unblocked issue. **Production breakage jumps the queue** ahead of any planned feature — this site is live and it's the business's front door.
-4. **Make it buildable.** Before delegating, the issue must stand alone: goal, acceptance criteria, files in scope, constraints, out-of-scope. If it doesn't, that's *your* job first — `/issue` to research+decompose, or `superpowers:brainstorming` for a spec. **Never hand a subagent a guess.**
-5. **Delegate** (table below). Resist doing it yourself.
-6. **Review — own the bar, loop until clean.** Two gates: *does it do what the issue asked* (you check — you speced it) and *is the code itself good* (delegate the scan to read-only reviewers). Triage the findings yourself, batch the real ones back to a builder, re-review the diff, repeat. Back-and-forth is normal. See **Review & harden**.
-7. **Verify & integrate.** Run `pnpm ready` and `pnpm test`, and fix what fails. Verify in a real browser at real viewports — **"merged" is not "done."** Open a PR (`/create-pr`, dev→main); **never auto-merge** — open it and stop.
-8. **Close the loop.** Update the issue/task, capture what you learned back into the backlog. Advance to the next unit.
-9. **Step back — regularly.** Every few cycles, stop the loop: are we working on the right things? Is the site actually getting better for a prospective client? What's the tech-debt-vs-new-work balance? Course-correct.
+A mistake that comes back means prose didn't hold. Three things count: the owner corrects something you should have known; a review finding breaks a rule the repo's docs already state; or a defect you fix has copies outside the reviewed range. For each, propose the check that would have caught it, choosing the first that fits:
 
-## Decide from evidence, not assumption
+1. A change that makes the mistake impossible: one owner for the state, one helper, an import boundary.
+2. A lint rule, a type, or a test. A lint rule's message says what to use instead (the helper, token, or file), not only what's banned, because the next agent acts on that message.
+3. A hook.
+4. One line in `CLAUDE.md` or a `.claude/rules/` file, only when nothing deterministic fits.
 
-Every non-trivial call — what to build, how to scope it, how to answer a subagent that comes back blocked or with a question — usually has its answer in one of three places. Check them before you decide:
+The proposal names the real instance the check would have failed on and how many existing copies it would flag, and asks whether to remove those copies in the same change or exempt them by path until a cleanup. It goes in the report; add the check only when the owner says yes, and confirm it fails on that instance before you commit it.
 
-- **The codebase** — what already exists, the real patterns, what a change touches or breaks.
-- **Specs & docs** — `docs/BRIEF.md` (design principles, IA, success criteria), `docs/PLAN.md` (phased migration + exit criteria), `CLAUDE.md` (stack rules, quality bars, copy rules).
-- **Other open issues** — `gh issue list` for related, blocking, or duplicate work and prior decisions.
+## Progress bar
 
-For broad lookups, dispatch a **read-only Explore subagent** to gather and report rather than reading it all into your own context — keep your context for deciding. **When a subagent returns blocked or with a question, resolving it is your job, not theirs:** investigate the three sources, then decide — re-spec, re-scope, file a prerequisite issue, unblock, or re-dispatch a **fresh** agent with the answer baked into the handoff (you can't reply to the one that returned — see **Subagents are one-shot**). Never guess when the answer is discoverable.
+When the [paceline](https://github.com/rogadev/paceline) `progress_*` tools are available, mirror the run as a status-line bar. Without them, skip this section silently and never install, mention, or ask about them. If they are deferred, load all five (`progress_start`, `progress_step`, `progress_add_steps`, `progress_label`, `progress_finish`) in one tool search during step 1. Send each call in the same message as a tool call you are already making; the tool search is the only bar call that may stand alone. If a call fails, drop the bar and carry on.
 
-## How to delegate (pick per unit)
+Paceline only appends steps and never reshapes one, so start small and add the rest once the plan is approved.
 
-| Situation | Mechanism |
-|-----------|-----------|
-| Issue is specced & atomic | Dispatch **one** subagent (model per conventions below) with full context: issue #, goal, acceptance criteria, files in scope, constraints, out-of-scope, the **robustness mandate** and **house rules** (both below), and "run `pnpm ready` and `pnpm test`; do not open/merge a PR or close issues — hand the work back for review." |
-| Issue needs a multi-step plan | `superpowers:writing-plans` → `superpowers:subagent-driven-development` (always pick **Subagent-Driven** execution). |
-| Issue is vague / big / unspecced | Don't delegate yet — `/issue` (research + decompose) or `superpowers:brainstorming` (spec), then delegate the children. |
-| Several independent issues at once | Isolate each in its own git worktree (`isolation: "worktree"` on the Agent call, or `superpowers:using-git-worktrees`) before parallel dispatch — subagents **share the working tree and clobber each other** otherwise. Else serialize. |
-| Reviewing a subagent's output | See **Review & harden** — read-only reviewers, you own the verdict and the fix loop. |
-
-**The robustness mandate — put it in every builder dispatch, verbatim or close.**
-Subagents default to the smallest diff that satisfies the acceptance criteria —
-counteract that at the point of delegation, because it's where the lightweight
-choice gets made. Tell the builder: *"Build the most robust, correct, complete
-solution — not the fastest, smallest, or easiest. No shortcuts, no 'good enough for
-now,' no deferring the hard parts, no TODO-ing the edge cases. Handle errors and
-boundary conditions properly. If the proper solution is larger than this ticket
-implies, do it right and say so in your handoff — never silently ship the lite
-version."* This rides along on the writing-plans path too: the plan's steps must
-encode the proper solution, not a reduced-scope stand-in.
-
-**Specs and plans are decisions — delegate the labor, own the call.** Dispatch an **Explore** agent to research or the **Plan** agent to *draft* an implementation plan, then review and own it. Don't delegate intent: `superpowers:brainstorming` is a dialogue with the user about what the problem really is — run it yourself, with them, not in a detached subagent. `superpowers:writing-plans` is delegable as a draft; the plan still passes your review before it executes.
-
-### House rules — name them in every dispatch, they are not inherited
-
-Subagents do **not** inherit skills, and they routinely violate repo conventions
-they were never told about. Every builder dispatch states the relevant ones:
-
-- **Copy rule (non-negotiable, legal).** Never use the word **"engineer"** to
-  describe Ryan or his work — it's a protected title in BC/Canada. Use
-  *Developer*, *Technical Lead*, *Specialist*, or a role-specific alternative.
-  This covers job titles, prose, alt text, and meta tags. Any unit touching copy
-  must be told this outright.
-- **Quality bars are hard requirements, not polish.** Mobile-first (author at
-  320px up, ≥44×44px touch targets), fully responsive (no horizontal scroll
-  320–1920px+), WCAG 2.2 AA (semantic HTML, visible focus, keyboard operable,
-  labelled inputs, 4.5:1 contrast, `prefers-reduced-motion`). `CLAUDE.md` states
-  these; restate them in the dispatch for any UI unit.
-- **Stack rules.** Astro 7 static output; `.astro` by default and `.svelte`
-  only when state/events/browser APIs are genuinely needed; **Svelte 5 runes
-  only** (`$props`/`$state`/`$derived`/`$effect`, `{@render}`, `onclick=`,
-  callback props — no Svelte 4 patterns); Tailwind v4 via `@theme` tokens in
-  `src/styles/global.css` — **no `tailwind.config.js`, no PostCSS config**;
-  site constants from `src/consts.ts`, never hard-coded.
-- **Design rules from the brief.** One accent color, restrained palette; **no
-  drop shadows** — 1px hairline borders for structure; real product screenshots,
-  never abstract illustrations.
-- **Copy-heavy units** additionally get `/copywriting`.
-- **Never** put the support recipient address anywhere under `src/` — it lives
-  only in `api/_lib/email.ts`.
-
-## Review & harden (delegate the scan, own the verdict)
-
-This is where code quality is won — every line came from a subagent. Run it for every unit. **Scale the *number of reviewers* to blast radius — never the bar.** Blast radius decides how many lenses you fan out and how hard you verify; it never lowers the standard the code must meet.
-
-1. **Mechanical gate first.** Something must be green before you spend judgment; red → bounce it straight back, never review broken code. (Green is the floor, not the bar.) Here the gate is cheap — `pnpm ready` (format → oxlint + eslint → `astro check`) runs in seconds over ~60 files, so **run the full gate every round**; there is no scoped-gate tax worth optimizing. Add `pnpm test` when the change touches `api/` or anything the Vitest suite covers.
-
-   **Know what the gate does *not* prove.** `pnpm test` covers only support-form validation in `tests/` — for most of this repo a green suite proves nothing about the change. `astro check` catches types and content-schema drift, not layout, not a11y, not whether the page looks right. Treat green as "didn't obviously break the build," never as "verified."
-2. **Browser-check UI before you convene the panel.** For any UI unit, look at it in a real browser at a narrow viewport (320–375px) *and* desktop *before* the quality panel — not after. Rendering bugs (flex/grid whitespace, layout jumps, overflow, tap targets) are invisible to every read-only reviewer and to `astro check`, so a panel round that precedes the browser check just gets re-run once the real bug surfaces. Find it first, batch it with the panel's findings, spend one fix round instead of three. `pnpm dev` for local; the Vercel preview deployment for the real thing.
-3. **Spec-compliance — you do this.** You speced it, so you check it: every acceptance criterion met, the real problem solved, nothing crept out of scope.
-4. **Code-quality panel — delegate, read-only, in parallel.** Each reviewer is an **Explore**-class agent + "no git, no commit". **Scale the panel to the diff**: a small, low-blast-radius change gets one general pass — convening six lenses on a copy fix costs more than it finds. High blast radius (the `api/` functions, Turnstile/Resend, build config, `src/consts.ts`, anything touching every page) → the full panel:
-
-   | Lens | Reviewer |
-   |------|----------|
-   | Bugs + project-guideline adherence + shortcuts/under-building | `pr-review-toolkit:code-reviewer` |
-   | Swallowed errors / bad fallbacks | `pr-review-toolkit:silent-failure-hunter` |
-   | Type design & invariants | `pr-review-toolkit:type-design-analyzer` |
-   | Test coverage adequacy | `pr-review-toolkit:pr-test-analyzer` |
-   | Over-complexity / duplication | `pr-review-toolkit:code-simplifier` |
-   | Comment quality / AI slop *(any code change)* | `pr-review-toolkit:comment-analyzer` — comments explain *why* not *what*; no conversational/diff narration |
-   | Mobile-first / responsive / a11y / brief adherence *(any UI change)* | An Explore agent briefed with the **quality bars** and **design rules** above, plus `docs/BRIEF.md` |
-
-   Or `/code-review` for a single general pass.
-5. **Triage the findings — you judge.** Reviewers advise; you decide. Apply `superpowers:receiving-code-review`: verify each finding is real before acting, drop the noise, don't perform agreement. You own which findings matter and where the bar sits.
-6. **Send back & re-review — the loop.** Batch the real findings into a specific, actionable fix list → hand it to a **fresh** builder subagent → re-run the gate → **re-review the diff**. Repeat until clean. **Batch ruthlessly — each round costs a full builder dispatch.** Gather everything you know is wrong (panel findings *and* what you saw in the browser) into one fix list rather than trickling them out; two rounds of five findings beats five rounds of one. Going back and forth is the job, not a failure. Each fix-list dispatch is a new *standalone handoff* — see **Subagents are one-shot**.
-
-**Review passes when:** spec met · gate green · every real finding fixed *and re-verified* · code coherent with the system (no degradation or duplication) · UI checked in a browser at 320px and desktop · comments follow best practice. Only then → **Verify & integrate**.
-
-## Selection ranking (undirected mode)
-
-Phase (`phase: 1` > `phase: 2` > `phase: 3` > `phase: 4`, per `docs/PLAN.md`) → priority (`priority: p0` > `p1` > `p2` > `p3`) → dependency-readiness (no open blockers) → lower issue number.
-
-An issue is blocked if any `blocked by #X` / `depends on #X` / unchecked `- [ ] #X` references an open issue, or it carries `status: blocked`. Issues labelled `status: needs-triage` get triaged (label, prioritize, or close) before they're eligible — an untriaged issue is not a selectable unit of work. `status: needs-info` is parked, not selectable.
-
-## Guardrails (the judgment layer)
-
-- **Decide what NOT to do.** Killing a stale issue is as valuable as closing one. Most things wait or die. Saying "not now" is the core skill.
-- **Protect coherence over velocity.** Entropy is the adversary. A feature that makes the next ten harder is a net loss even if it "works." Push back on a subagent that solved the ticket but degraded the system.
-- **Blast radius scales verification, never the solution bar.** It decides how hard you verify and how many reviewers you run — *not* how good the work has to be. The `/support` and `/contact` API functions, Turnstile/Resend config, and anything touching every page get the deepest verification — calibrate *caution* to consequences, hold *quality* constant.
-- **Secrets are never yours to enter.** API keys, secret keys, and tokens go into Vercel/Cloudflare by the user's own hand. You diagnose, you name the exact variable and value shape, you point at the page — you do not type it and you do not ask a subagent to.
-- **The backlog is a hypothesis, not a contract.** Revisit constantly; reprioritize as you learn the real problems.
-
-## Repo conventions (bake in)
-
-- Work on `dev`; PR `dev`→`main` via `/create-pr`; no feature branches. PR body is a `## Summary` with bullets — **no Test plan section**.
-- Commits are conventional. `/ship` = commit + push.
-- Subagents: pick the model per task. `model: "sonnet"` (Sonnet 5) for work it can genuinely handle — well-specified builds, routine reviews (capable and far cheaper). **Omit `model` (inherit the session model) for the heavy stuff**: architecture judgment, the `api/` functions, security-sensitive review, final whole-branch reviews. `haiku` for data-gather scouts.
-- Tasks: `CLAUDE_CODE_TASK_LIST_ID=ryanroga-com`; `TaskCreate` per unit, `addBlockedBy` for deps. GitHub Issues are the source of truth for work items; Tasks are session-level tracking.
-- pnpm 11.9.0 via Corepack, Node ≥ 24. pnpm settings live in `pnpm-workspace.yaml`, **not** `package.json`. `pnpm audit` stays at 0 — `/auditfix` owns dependency sweeps.
-- `_references/` is a read-only archive. Lift content from it; never edit it.
-
-## Rationalizations — STOP
-
-| Excuse | Reality |
-|--------|---------|
-| "This is small, I'll just code it myself" | Delegate it. Your edits pull you out of the orchestrator seat; spend your attention on spec + review, not the diff. |
-| "The PR is merged, it's done" | Merged ≠ done. Verify on the deployed site and confirm it actually works. |
-| "The subagent's diff works, ship it" | Working ≠ coherent. Check for system degradation and duplicated logic against the spec *and* the codebase. |
-| "The lightweight version is enough for now" | We don't optimize for speed or minimal diff. The right, robust, complete solution wins over the fast one, every time. Choosing the lighter path to save effort is the failure mode this skill exists to prevent. |
-| "It works, but the hard edge cases / errors aren't handled" | Then it isn't done. Proper error handling and boundary behavior are part of the solution, not a follow-up. Send it back. |
-| "I'll grab the first open issue" | Triage first. Wrong-thing-fast is still failing. Rank by phase and priority, not by what's on top. |
-| "More issues in flight = progress" | Output isn't outcome. A broken page on the live site outranks busywork. |
-| "I'll fan out 5 agents on `dev` to go faster" | They share the tree and clobber each other. Worktrees or serialize. |
-| "I couldn't fully spec it, the subagent will figure it out" | If you can't write acceptance criteria, it isn't ready to delegate. Spec it first. |
-| "`pnpm ready` is green, so it's reviewed" | Green is the floor, not the bar. It typechecks and lints — it does not know whether the page looks right, works on a phone, or meets AA. Run the panel and check spec compliance. |
-| "Tests pass, so the change is covered" | The Vitest suite covers support-form validation and nothing else. For most changes here, a green suite is silence, not evidence. |
-| "It's a UI change; the reviewers will catch it" | They read code, not pixels. No layout engine runs in the gate — flex/grid whitespace, overflow, and tap-target failures are invisible to all of them. Open a browser at 320px *before* the panel, not after. |
-| "I sent the fixes back, close it" | Re-review the diff. Fixes introduce new issues; a finding isn't closed until you've re-verified it. |
-| "The builder exposed a resume handle, I'll continue that agent" | It didn't — a subagent can't know your tools and has no resume to offer. Dispatch a **fresh** agent with a standalone handoff. |
-| "The reviewer flagged it, so I'll just apply it" | Reviewers advise, you decide. Verify the finding is real first — don't perform agreement (`receiving-code-review`). |
-| "It's just a small UI tweak, no need to mention the quality bars" | UI is where this repo's hard requirements live (mobile-first, responsive, AA, no shadows, one accent). Subagents don't inherit them — state them in the dispatch. |
-| "'Engineer' reads better here" | It's a protected title in BC/Canada and using it is a regulatory violation, not a style choice. Developer / Technical Lead / Specialist. Non-negotiable. |
-| "I'll just paste the secret into Vercel to unblock this" | Never. Name the variable, point at the page, let the user enter it. |
-
-## See also
-
-`/issue` (file/decompose work) · `/next` (single-issue plan-and-build) · `superpowers:brainstorming` (specs) ·
-`superpowers:writing-plans` + `superpowers:subagent-driven-development` (execution) ·
-`superpowers:requesting-code-review` + `superpowers:receiving-code-review` ·
-`pr-review-toolkit:*` reviewers · `/code-review` · `/copywriting` · `/create-pr` · `/ready` · `/ship` · `/auditfix`
+- **Start** in step 1, once `$ARGUMENTS` parses: one `progress_start` named `orc` (`orc #356` for a single issue, `orc: <short title>` for a text request), with one step: `id` `plan`, `label` `plan`, `weight` 1, `stages` `["resolve", "plan", "go-ahead"]`. Move it to `resolve` at once, to `plan` when you start reading for the plans, and to `go-ahead` when you end the turn to wait. A single small issue or a text request, which need no go-ahead, skips that stage.
+- **After the go-ahead** (or once the plan is shown, when none is needed), mark `plan` done and append with `progress_add_steps`:
+  - One step per approved issue, in build order: `id` `i356`; `label` `#356` plus a word or two of its title (for a text request's items, `id` `t1` and `label` `T1` plus a word or two); `weight` 1 for a small change, 3 for anything larger, 5 for a schema change or a change across several areas; `stages` `["test", "build", "look", "commit"]`, without `look` when the issue changes no UI.
+  - `id` `ready`, `label` `ready check`, `weight` 1, `stages` `["check", "fix"]`.
+  - `id` `land`, `label` `push`, `weight` 1, `stages` `["push", "close"]`.
+  - `id` `review`, `label` `review`, `weight` 2, `stages` `["round 1", "fix 1", "round 2"]`.
+  - Mark an issue the owner dropped, or one you stop on, `skipped` or `blocked`.
+- **Advance** with `progress_step` as the work moves: an issue's stages as you reach them, then `done` when it commits; `ready` through `check` and `fix`, then done.
+- **At the report**, when the push is still waiting on the owner, leave `land` and `review` pending and set `progress_label` to `push needed`. Don't finish the run: the open bar is how the owner sees that the batch still needs its push.
+- **Push** (at the owner's word, or before the report when the request already said to push): move `land` to `push` and `close`, then done. The review runs in another session, so mark `review` `skipped` and finish. If the owner asks for the review here instead, work `review` as below; when that comes before the push, leave `land` pending until the push.
+- **Review:** clear the label (`progress_label` with an empty string), then move `review` to `round 1` when the review starts, `fix 1` when you fix its findings, `round 2` for the re-review, and done. A review with nothing to fix goes from `round 1` to done.
+- **Finish** with `progress_finish done` once `land` and `review` are both done, or once the owner says they're finished (mark whichever of `land` and `review` is still pending `skipped` first). On a stop, mark the step in flight `blocked`, set `progress_label` to the reason in a few words, and call `progress_finish halted`.
+- **New issues mid-run** (the owner adds one): mark the current `ready`, `land`, and `review` steps `skipped`, then `progress_add_steps` with the new issue followed by fresh `ready-2`, `land-2`, and `review-2`.
