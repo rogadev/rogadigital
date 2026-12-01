@@ -20,7 +20,7 @@ Tailwind 4 `@theme` tokens in `src/styles/global.css`, used as utilities (`bg-bg
 | `accent-hover`   | `#4751f0`      | same                 |
 | `accent-fg`      | `#ffffff`      | `#ffffff`            |
 
-Status colours `positive` (`#22c55e`), `warning` (`#f59e0b`), and `negative` (`#ef4444`) are used sparingly. Radii `xs`, `sm`, `md`, `lg`; `--container-page: 1240px`. The type scale runs `text-2xs` (11 px) to `text-6xl` (76 px) with paired line heights. Fonts are Geist Variable and Geist Mono Variable from `@fontsource-variable/*`, imported in `global.css`.
+Status colours `positive` (`#22c55e`), `warning` (`#f59e0b`), and `negative` (`#ef4444`) are used sparingly. Radii `xs`, `sm`, `md`, `lg`; `--container-page: 1240px`. The type scale runs `text-2xs` (11 px) to `text-6xl` (76 px) with paired line heights. Fonts are Geist Variable and Geist Mono Variable from the `@fontsource-variable/*` files, registered in `astro.config.mjs` `fonts` (latin subset) and preloaded by `<Font>` in `BaseHead.astro`; `global.css` maps `--font-sans` and `--font-mono` to `--font-geist` and `--font-geist-mono`.
 
 ## Theming
 

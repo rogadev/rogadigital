@@ -82,6 +82,6 @@ Recognize these; count one only where the change interacts with it.
 - **JSON-LD breakout:** `src/components/BaseHead.astro` doesn't escape `<` in the serialized schema. Author-only input today.
 - **Control characters in the subject:** `name` and `outlet` in `api/_lib/validation.ts` are trimmed but can hold internal `\r`, `\n`, or other control characters, and flow into `subject` in `buildEmail`, `buildContactEmail`, and `buildMediaEmail`. Resend is expected to reject or encode them, so any exploit claim is medium confidence at most.
 - **Turnstile hardening:** `verifyTurnstile` doesn't check `hostname` or `action` in the verdict; neither `fetch` in `api/_lib/` has a timeout; `remoteip` comes from the first `x-forwarded-for` entry, advisory only.
-- **No security headers:** `vercel.json` sets no CSP, `frame-ancestors` or `X-Frame-Options`, `X-Content-Type-Options`, or `Referrer-Policy`. Rate every new sink as having no CSP safety net.
+- **No security headers:** `vercel.json` sets no site-wide CSP (only `/demos/*` gets a sandbox CSP, and weakening that header widens what a committed snapshot can ship), and no `frame-ancestors` or `X-Frame-Options`, `X-Content-Type-Options`, or `Referrer-Policy`. Rate every new sink as having no CSP safety net.
 - **CI token scope:** `ci.yml` has no top-level `permissions:`, so the token gets the repository default.
 - **Resend failure log:** `sendEmail` logs `await res.text()`, which can echo request fields into Vercel logs.
