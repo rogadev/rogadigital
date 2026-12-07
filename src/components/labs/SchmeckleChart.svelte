@@ -98,14 +98,18 @@
 					type="button"
 					class:on={sort === 'newest'}
 					aria-pressed={sort === 'newest'}
-					onclick={() => (sort = 'newest')}>Newest</button
+					onclick={() => (sort = 'newest')}
 				>
+					Newest
+				</button>
 				<button
 					type="button"
 					class:on={sort === 'score'}
 					aria-pressed={sort === 'score'}
-					onclick={() => (sort = 'score')}>Score</button
+					onclick={() => (sort = 'score')}
 				>
+					Score
+				</button>
 			</div>
 		</div>
 
@@ -116,14 +120,18 @@
 					type="button"
 					class:on={view === 'bars'}
 					aria-pressed={view === 'bars'}
-					onclick={() => (view = 'bars')}>Bars</button
+					onclick={() => (view = 'bars')}
 				>
+					Bars
+				</button>
 				<button
 					type="button"
 					class:on={view === 'dots'}
 					aria-pressed={view === 'dots'}
-					onclick={() => (view = 'dots')}>Dots</button
+					onclick={() => (view = 'dots')}
 				>
+					Dots
+				</button>
 			</div>
 		</div>
 	</div>
@@ -171,10 +179,10 @@
 		<span class="item"><span class="sw suspended"></span> suspended — pulled from service</span>
 		{#if multiProvider}
 			{#each providerKeys.filter((p) => selected.has(p)) as p (p)}
-				<span class="item"
-					><span class="sw" style="background: {PROVIDER_COLOR[p]}"></span>
-					{providers[p].label}</span
-				>
+				<span class="item">
+					<span class="sw" style="background: {PROVIDER_COLOR[p]}"></span>
+					{providers[p].label}
+				</span>
 			{/each}
 		{/if}
 	</div>

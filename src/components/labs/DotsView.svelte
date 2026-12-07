@@ -24,10 +24,10 @@
 				class:below={i % 2 === 1}
 				style="left: {leftPct(m.score)}%; --c: {colorFor(m.provider)};"
 			>
-				<span class="lbl"
-					><span class="nm">{m.label}</span> <span class="v">{m.score}</span>{#if m.suspended}
-						<span class="tag">suspended</span>{/if}</span
-				>
+				<span class="lbl">
+					<span class="nm">{m.label}</span> <span class="v">{m.score}</span>{#if m.suspended}
+						<span class="tag">suspended</span>{/if}
+				</span>
 				<span class="pt"></span>
 			</div>
 		{/each}
