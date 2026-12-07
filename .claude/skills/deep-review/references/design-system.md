@@ -1,6 +1,6 @@
 # Design system: rogadigital.com
 
-`ui-reviewer` reads this before the diff. The rule book is `docs/BRIEF.md` sections 3 (design principles) and 7 (visual system), plus the tokens in `src/styles/global.css`. Checked against `dev` on 2026-11-09; when the code disagrees, trust the code.
+`ui-reviewer` reads this before the diff. The rule book is `docs/BRIEF.md` sections 3 (design principles) and 7 (visual system), plus the tokens in `src/styles/global.css`. Checked against `dev` on 2026-12-07; when the code disagrees, trust the code.
 
 ## Tokens
 

@@ -2,9 +2,9 @@
 name: deep-review
 description: Deep review of a branch or range in rogadigital.com (Astro 7 with Svelte 5 islands on Vercel), sized to what changed. Use when the user says "/deep-review", "review my branch", "review my changes", "review dev before the PR", "review PR #N", or "is this ready to merge". Prefer it over the built-in /code-review in this repo.
 argument-hint: "[ref | a..b | #PR | working] [quick | full] [auto]"
-based-on: orc-review@2.5.1
-template: 5
-template-reviewed: 5
+based-on: orc-review@2.7.0
+template: 6
+template-reviewed: 6
 ---
 
 # Deep review: rogadigital.com
@@ -13,13 +13,13 @@ This is a project profile for orc-pack's `orc-review` skill. First check that th
 
 ## Stack
 
-- **Framework:** Astro 7 (`astro` ^7.4) with Svelte 5 islands (`@astrojs/svelte` ^9, `svelte` ^5.57), Tailwind CSS 4 through `@tailwindcss/vite`, TypeScript 6, playbook `frameworks/astro.md`
+- **Framework:** Astro 7 (`astro` ^7.4) with Svelte 5 islands (`@astrojs/svelte` ^9, `svelte` ^5.60), Tailwind CSS 4 through `@tailwindcss/vite`, TypeScript 6, playbook `frameworks/astro.md`
 - **Platform:** Vercel (static `dist/` on the CDN plus the Node functions in `api/`), playbook `platforms/vercel.md`
 - **Run locally:** `pnpm dev` at `http://localhost:4321`
 
 ## Checks
 
-Check-only commands for the gate. **When** is `always`, a path condition, or `remind` (never run; name it under **Needs your attention** when the condition's paths change). The `install` row is the frozen install orc-review runs inside a range's worktree, never a link to another checkout's install.
+Check-only commands for the gate. **When** is `always`, a path condition, or `remind` (the review never runs it; when the condition's paths change, `/fix` runs it after its fixes). The `install` row is the frozen install orc-review runs inside a range's worktree, never a link to another checkout's install.
 
 | Check     | Command                                               | When                                                                                                                                                                                                                      |
 | --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -120,7 +120,7 @@ Reference: `.claude/skills/deep-review/references/design-system.md`
 
 - Warning: a drop shadow, a raw palette class (`text-gray-500`, `bg-blue-600`) or raw hex in markup, a `dark:` utility, or a second accent colour. Hairline borders and lighter surfaces carry structure.
 - Warning: a page title (`h1`) or section heading that breaks the type scale its siblings use: the Work, Services, Insights, Tools, and About index pages share one `h1` size, and section headings and closing bands sit a step below the page's `h1`, following `src/components/Section.astro` and `src/components/home/EndCTA.astro`. Heading-scale drift is the most common real defect in this site's reviews.
-- Visitor flow: can a cold visitor tell what Ryan does and reach `/contact/`; the inquiry form's pending, success, failure, validation, and Turnstile states; what renders without JavaScript; what a visitor sees when a `DemoFrame.astro` demo origin is down (the snapshot fallback, a snapshot that doesn't exist yet); dead links, dead ends, the 404 path; internal links in trailing-slash form (`/work/`).
+- Visitor flow: can a cold visitor reach `/contact/`; the inquiry form's pending, success, failure, validation, and Turnstile states; what renders without JavaScript; what a visitor sees when a `DemoFrame.astro` demo origin is down (the snapshot fallback, a snapshot that doesn't exist yet); dead links, dead ends, the 404 path.
 - Rendering: Playwright isn't a dependency of this repo, so install it into the scratch folder, never the repo. Set the theme with localStorage `theme` (`light` or `dark`) before load. Astro 7 runs one dev server per project: check `pnpm exec astro dev status` and use a running server first; stop only a server you started. Starting `astro dev` re-captures any snapshot older than 7 days into the committed `public/demos/` in the background, so name any `public/demos/` change it causes in the report and leave it in place. The `api/` functions don't run under `astro dev`, and without `PUBLIC_TURNSTILE_SITE_KEY` the submit button stays disabled, so form submission can't be rendered locally.
 
 ### quality-reviewer, architecture-reviewer: Astro and Svelte code
@@ -146,7 +146,6 @@ Paths: `api/**`, `src/components/InquiryForm.svelte`, `tests/support-validation.
 Paths: `vercel.json`, `package.json`, `pnpm-workspace.yaml`, `.github/**`, `astro.config.mjs`
 
 - Blocker: `vercel.json` loses `build.env.ENABLE_EXPERIMENTAL_COREPACK`, or `installCommand` or `buildCommand` switches to `npx pnpm@...`.
-- Warning: a route renamed or removed with no permanent redirect in `vercel.json`.
 - Warning: a new `allowBuilds` entry (install scripts run on every install, in CI and on Vercel), a `minimumReleaseAgeExclude` entry that isn't an exact version with a reason, or an `overrides` change that reopens an advisory.
 - Warning: a new env var not documented in `CLAUDE.md`, or read without the `isXConfigured` 500 path the endpoints use.
 

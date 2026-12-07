@@ -1,11 +1,39 @@
 # orc-pack provenance
 
-- Pack version: 2.5.1 (released)
+- Pack version: 2.7.0 (released)
 - Source repo: rogadev/orc-pack (https://github.com/rogadev/orc-pack)
-- Source commit: 8fd6ea1 (tag v2.5.1)
+- Source commit: 066edb6 (tag v2.7.0)
 - Scope: project (.claude/)
 - Installed: 2026-12-01
 - Fallow: 3.43.1, the global CLI already on this machine (signature verified by fallow itself). It was not re-vetted in this install and is not a dependency of this repo.
+
+## 2026-12-07 update (v2.5.1 -> v2.7.0)
+
+Applied by `/orc-review update`, which refreshed the pack before the profile. Before copying, every installed pack file was compared with the v2.5.1 kit (`check-install.mjs` against `git archive v2.5.1`): none differed, so there were no local edits to keep. Then every file under the v2.7.0 kit's `skills/` and `agents/` (tag v2.7.0, commit 066edb6) was copied over the install.
+
+- Content changed (14):
+  - agents/architecture-reviewer.md
+  - agents/comment-reviewer.md
+  - agents/quality-reviewer.md
+  - agents/security-reviewer.md
+  - agents/setup-auditor.md
+  - agents/verifier.md
+  - skills/issues/SKILL.md
+  - skills/orc-review/SKILL.md
+  - skills/orc-review/references/profile-template.md
+  - skills/orc-review/references/template-changes.md
+  - skills/orc/SKILL.md
+  - skills/orc/references/standards/code.md
+  - skills/orc/references/update-check.md
+  - skills/triage/SKILL.md
+- Marker only, `pack: orc-pack@2.5.1` -> `pack: orc-pack@2.7.0` (17): every other marked skill and agent file.
+- Added (0):
+  - none
+- Removed, a pack-marked file the kit no longer ships (0):
+  - none
+- Unchanged: 18 reference files already matched the kit.
+- Files under names the pack doesn't use were left as they are.
+- Verification: `check-install.mjs <kit v2.7.0> .claude` printed `RESULT: PASS`.
 
 ## 2026-12-01 install (v2.5.1)
 - Copied all 49 kit files under `skills/` and `agents/` (10 skills with their references, 17 agents). `check-install.mjs`: RESULT: PASS.
