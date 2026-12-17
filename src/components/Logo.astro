@@ -1,0 +1,30 @@
+---
+/**
+ * The Roga Digital mark from the business card: a rounded outline square
+ * holding a smaller green square. The outline takes the current text color, so
+ * the mark reads in both themes; the green stays fixed as the brand color.
+ *
+ * Decorative by default. Pair it with visible text or an `aria-label` on the
+ * surrounding link.
+ */
+interface Props {
+	/** Rendered width and height in pixels. */
+	size?: number;
+	class?: string;
+}
+
+const { size = 20, class: className } = Astro.props;
+---
+
+<svg
+	width={size}
+	height={size}
+	viewBox="0 0 44 44"
+	fill="none"
+	aria-hidden="true"
+	focusable="false"
+	class={className}
+>
+	<rect x="2" y="2" width="40" height="40" rx="8" stroke="currentColor" stroke-width="4"></rect>
+	<rect x="13" y="13" width="18" height="18" rx="4" fill="#22c55e"></rect>
+</svg>

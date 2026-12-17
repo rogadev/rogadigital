@@ -45,7 +45,7 @@ orc-review sends `Goal`, `Tree` (when present, read and search code there, never
 
 **Build cost.** Each OG endpoint under `src/pages/og/**` runs satori and sharp once per page; `src/lib/og.ts` caches its font buffers, so loading fonts or images per call multiplies by the page count. `src/integrations/demo-snapshots.ts` fetches each page in `src/lib/demos.ts` serially with a 15 s timeout, re-captures snapshots older than 7 days, and inlines assets up to 2 MB; new pages or asset types grow build time and snapshot size. Estimate the added time.
 
-**Not findings:** micro-optimizations (loop style, a cheap `$derived`, one extra re-render, a few hundred bytes of CSS, a regex in build-only code); any cost you can't size; server latency (the site is static). Known pre-existing items count only where the change touches them: `Footer.astro` shows `/logo/android-chrome-512x512.png` (about 70 KB) at 24 px on every page; `public/images/work/eaeo/*.png` (up to about 330 KB) and `public/ryan.jpg` are unreferenced by `src/`.
+**Not findings:** micro-optimizations (loop style, a cheap `$derived`, one extra re-render, a few hundred bytes of CSS, a regex in build-only code); any cost you can't size; server latency (the site is static). Known pre-existing items count only where the change touches them: `public/images/work/eaeo/*.png` (up to about 330 KB) and `public/ryan.jpg` are unreferenced by `src/`.
 
 ## What other lanes own
 
