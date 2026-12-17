@@ -88,7 +88,7 @@
 - [ ] Map every old URL to its new home (or to the closest equivalent). Document in `docs/redirects.md`.
 - [ ] Configure redirects in `vercel.json` (or `astro.config.mjs` redirects).
 - [ ] Sitemap, robots.txt, canonical tags, OG defaults.
-- [ ] Replace favicon set if rebranding visuals; otherwise port from old `static/logo/`.
+- [x] Replace favicon set if rebranding visuals; otherwise port from old `static/logo/`.
 - [ ] Final Lighthouse + manual smoke test on mobile.
 - [ ] Cut over: merge to `main`, deploy to production, watch logs for 24h.
 

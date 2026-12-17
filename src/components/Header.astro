@@ -2,6 +2,7 @@
 import MobileNav from './MobileNav.svelte';
 import ThemeToggle from './ThemeToggle.svelte';
 import { isNavItemActive } from '../lib/nav-active';
+import Logo from './Logo.astro';
 
 const nav = [
 	{ href: '/work/', label: 'Work' },
@@ -21,7 +22,7 @@ const path = Astro.url.pathname;
 			class="inline-flex min-h-11 items-center gap-2 text-sm font-medium tracking-tight"
 			aria-label="Roga Digital home"
 		>
-			<img src="/logo/favicon-32x32.png" alt="" width="20" height="20" class="h-5 w-5" />
+			<Logo size={20} class="h-5 w-5 shrink-0" />
 			Roga Digital
 		</a>
 

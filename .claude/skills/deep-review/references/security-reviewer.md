@@ -1,6 +1,6 @@
 # Security trust model: rogadigital.com
 
-`security-reviewer` reads this before the diff. It describes what an attacker can gain on this site, who the attackers are, the control each sink already has, and the gaps that predate any change. Checked against `dev` on 2026-11-09; when the code disagrees, trust the code.
+`security-reviewer` reads this before the diff. It describes what an attacker can gain on this site, who the attackers are, the control each sink already has, and the gaps that predate any change. Checked against `dev` on 2026-12-07; when the code disagrees, trust the code.
 
 The site has no accounts, sessions, database, or authorization, so most of a generic checklist (IDOR, access control, SQL injection, session fixation) doesn't apply. What does apply is narrow: three public POST endpoints that send email, two secrets, a few HTML sinks and iframes, a build step that pulls remote HTML into `public/`, and the supply chain.
 

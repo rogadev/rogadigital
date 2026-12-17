@@ -1,6 +1,7 @@
 ---
 import { PDW, SITE_LOCATION, SOCIAL } from '../consts';
 import ArrowIcon from './ArrowIcon.astro';
+import Logo from './Logo.astro';
 
 const today = new Date();
 
@@ -43,14 +44,7 @@ const cols = [
 		<div class="grid gap-12 sm:grid-cols-12">
 			<div class="flex items-center justify-between gap-6 sm:col-span-6 sm:flex-col sm:items-start sm:justify-start sm:gap-4">
 				<a href="/" class="flex min-h-11 items-center gap-2 text-sm font-medium tracking-tight">
-					<img
-						src="/logo/android-chrome-512x512.png"
-						alt=""
-						width="24"
-						height="24"
-						class="h-6 w-6 rounded-sm"
-						aria-hidden="true"
-					/>
+					<Logo size={24} class="h-6 w-6 shrink-0" />
 					Roga Digital
 				</a>
 				<a

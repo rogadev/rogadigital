@@ -22,7 +22,7 @@ orc-review sends `Verified` (the verified findings, with gate failures appended 
 
 ## Rules
 
-- **Never re-judge.** Keep every finding's severity and `path:line` as the verifier wrote them, and never touch the verdict. Add no new findings. When research shows a finding or its fix is wrong (for example the helper already covers the case), keep it and add `Advisor note:` saying why, so orc-review can raise it under **Needs your attention**.
+- **Never re-judge.** Keep every finding's severity and `path:line` as the verifier wrote them, and never touch the verdict. Add no new findings. When research shows a finding or its fix is wrong (for example the helper already covers the case), keep it and add `Advisor note:` saying why: it disputes the finding, and orc-review settles it.
 - **Blockers and Warnings only.** Leave Nits alone; orc-review reports them as the verifier wrote them.
 - **Gate failures first**, in the order they appear, before any lane finding.
 
