@@ -1,6 +1,6 @@
 # Design system: rogadigital.com
 
-`ui-reviewer` reads this before the diff. The rule book is `docs/BRIEF.md` sections 3 (design principles) and 7 (visual system), plus the tokens in `src/styles/global.css`. Checked against `dev` on 2026-12-07; when the code disagrees, trust the code.
+`ui-reviewer` reads this before the diff. The rule book is `docs/BRIEF.md` sections 3 (design principles) and 7 (visual system), plus the tokens in `src/styles/global.css`. Checked against `dev` on 2026-12-21; when the code disagrees, trust the code.
 
 ## Tokens
 
@@ -36,12 +36,12 @@ Status colours `positive` (`#22c55e`), `warning` (`#f59e0b`), and `negative` (`#
 - **Motion is purposeful**: 40 to 200 ms, no scroll-triggered fade-ins or parallax (3.4). The theme cross-fade and smooth scrolling in `global.css` sit inside `prefers-reduced-motion: no-preference`; new motion follows that pattern.
 - **Real product screenshots**, never abstract illustrations or gradients (3.5). `Screenshot.astro` and `ScreenshotPending.astro` are the primitives.
 - **Empty, error, and loading states are designed** (3.7).
-- **Off-system:** raw palette classes (`text-gray-500`, `bg-blue-600`) and raw hex in markup.
+- **Off-system:** raw palette classes (`text-gray-500`, `bg-blue-600`) and raw hex in markup. The one brand-mark exception is the fixed green (`#22c55e`) in `Logo.astro`; that green stays inside the logo and is not a second accent.
 
 ## Layout and primitives
 
 - Content regions use `max-w-page` with auto margins; styles are mobile-first (`sm:`, `md:`, `lg:`), with no horizontal scroll from 320 px to 1920 px and touch targets of at least 44 px (`min-h-11 min-w-11`).
-- Shared building blocks in `src/components/`: `Section.astro` (its `h2` sets the section-heading size, a step below the page `h1`), `WindowCard.astro`, `Screenshot.astro`, `ThemedImage.astro`, `StatusIndicator.astro`, `Marquee.astro`, `DemoFrame.astro`, `EmbeddedPage.astro`, `WorkCard.astro`. A new card, frame, or section that forks one of these is a finding.
+- Shared building blocks in `src/components/`: `Section.astro` (its `h2` sets the section-heading size, a step below the page `h1`), `Logo.astro` (the site mark, in the header and footer), `WindowCard.astro`, `Screenshot.astro`, `ThemedImage.astro`, `StatusIndicator.astro`, `Marquee.astro`, `DemoFrame.astro`, `EmbeddedPage.astro`, `WorkCard.astro`. A new card, frame, or section that forks one of these is a finding.
 - Focus: `*:focus-visible` in `global.css` draws a 2 px accent outline with a 2 px offset; never remove it without a replacement.
 
 ## Pages to render

@@ -1,11 +1,70 @@
 # orc-pack provenance
 
-- Pack version: 2.7.1 (released)
+- Pack version: 2.10.0 (released)
 - Source repo: rogadev/orc-pack (https://github.com/rogadev/orc-pack)
-- Source commit: c88a72a (tag v2.7.1)
+- Source commit: 11bda2b (tag v2.10.0)
 - Scope: project (.claude/)
 - Installed: 2026-12-01
-- Fallow: 3.43.1, the global CLI already on this machine (signature verified by fallow itself). It was not re-vetted in this install and is not a dependency of this repo.
+- Fallow: 3.59.1, the global CLI already on this machine and the latest on npm on 2026-12-21 (signature verified by fallow itself). No dependency-vetter run covers this version, and it is not a dependency of this repo.
+
+## 2026-12-21 update (v2.7.1 -> v2.10.0)
+
+Applied by `/orc-review update`, which refreshed the pack before the profile. The update spans 2.8.0, 2.9.0, and 2.10.0. Before copying, every installed pack file was compared with the v2.7.1 kit (`check-install.mjs` against the v2.7.1 tag): none differed, so there were no local edits to keep. Then every file under the v2.10.0 kit's `skills/` and `agents/` (tag v2.10.0, commit 11bda2b) was copied over the install. The review template moves from 6 to 7 (change 7.1, a `Never run` line in the brief of each repo lane that has `Bash`), applied to the review profile and its four repo lanes in the same run.
+
+- Content changed (35):
+  - agents/architecture-reviewer.md
+  - agents/comment-reviewer.md
+  - agents/dependency-vetter.md
+  - agents/issue-auditor.md
+  - agents/orc-updater.md
+  - agents/quality-reviewer.md
+  - agents/security-reviewer.md
+  - agents/skill-vetter.md
+  - agents/test-coverage-reviewer.md
+  - agents/ui-reviewer.md
+  - agents/usages.md
+  - agents/verifier.md
+  - skills/do/SKILL.md
+  - skills/fix/SKILL.md
+  - skills/issues/SKILL.md
+  - skills/orc-review/SKILL.md
+  - skills/orc-review/references/lane-template.md
+  - skills/orc-review/references/template-changes.md
+  - skills/orc/SKILL.md
+  - skills/orc/references/frameworks/astro.md
+  - skills/orc/references/frameworks/next.md
+  - skills/orc/references/frameworks/sveltekit.md
+  - skills/orc/references/platforms/cloudflare.md
+  - skills/orc/references/platforms/vercel.md
+  - skills/orc/references/standards/data.md
+  - skills/orc/references/update-check.md
+  - skills/retro/references/usage.mjs
+  - skills/shipcheck/SKILL.md
+  - skills/shipcheck/references/smoke-runner.mjs
+  - skills/tiedown/SKILL.md
+  - skills/triage/SKILL.md
+  - skills/triage/references/investigate.md
+  - skills/triage/references/snapshot.mjs
+  - skills/update-orc/SKILL.md
+  - skills/update-orc/references/check-install.mjs
+- Marker only, `pack: orc-pack@2.7.1` -> `pack: orc-pack@2.10.0` (6):
+  - agents/fallow.md
+  - agents/lint.md
+  - agents/setup-auditor.md
+  - agents/test.md
+  - agents/typecheck.md
+  - skills/retro/SKILL.md
+- Added (2):
+  - skills/orc-review/references/setup.md (holds `/orc-review init`, `update`, and `dismiss`)
+  - skills/orc/references/progress-bar.md (holds `/orc`'s progress bar rules)
+- Removed, a pack-marked file the kit no longer ships (0):
+  - none
+- Unchanged: 8 reference files already matched the kit.
+- Preserved local edits: none.
+- Files under names the pack doesn't use were left as they are.
+- Formatter: `.prettierignore` already lists `.claude/`, which covers the two new files, so no ignore was added.
+- Fallow: not re-vetted. The installed 3.59.1 is already the latest version, and no update step in range calls for a vet.
+- Verification: `check-install.mjs <kit v2.10.0> .claude` printed `51 match, 0 missing, 0 different, 0 repo-owned at a pack name, 0 stale, 0 preserved, 0 declined` and `RESULT: PASS`.
 
 ## 2026-12-07 update (v2.7.0 -> v2.7.1)
 

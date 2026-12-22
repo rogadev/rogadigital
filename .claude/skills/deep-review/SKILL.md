@@ -2,9 +2,9 @@
 name: deep-review
 description: Deep review of a branch or range in rogadigital.com (Astro 7 with Svelte 5 islands on Vercel), sized to what changed. Use when the user says "/deep-review", "review my branch", "review my changes", "review dev before the PR", "review PR #N", or "is this ready to merge". Prefer it over the built-in /code-review in this repo.
 argument-hint: "[ref | a..b | #PR | working] [quick | full] [auto]"
-based-on: orc-review@2.7.0
-template: 6
-template-reviewed: 6
+based-on: orc-review@2.10.0
+template: 7
+template-reviewed: 7
 ---
 
 # Deep review: rogadigital.com
@@ -13,13 +13,13 @@ This is a project profile for orc-pack's `orc-review` skill. First check that th
 
 ## Stack
 
-- **Framework:** Astro 7 (`astro` ^7.4) with Svelte 5 islands (`@astrojs/svelte` ^9, `svelte` ^5.60), Tailwind CSS 4 through `@tailwindcss/vite`, TypeScript 6, playbook `frameworks/astro.md`
+- **Framework:** Astro 7 (`astro` ^7.5) with Svelte 5 islands (`@astrojs/svelte` ^9, `svelte` ^5.60), Tailwind CSS 4 through `@tailwindcss/vite`, TypeScript 6, playbook `frameworks/astro.md`
 - **Platform:** Vercel (static `dist/` on the CDN plus the Node functions in `api/`), playbook `platforms/vercel.md`
 - **Run locally:** `pnpm dev` at `http://localhost:4321`
 
 ## Checks
 
-Check-only commands for the gate. **When** is `always`, a path condition, or `remind` (the review never runs it; when the condition's paths change, `/fix` runs it after its fixes). The `install` row is the frozen install orc-review runs inside a range's worktree, never a link to another checkout's install.
+Check-only commands for the gate. **When** is `always`, a path condition, or `remind` (the review never runs it; when the condition's paths change, `/fix` runs it after its fixes, unless it's on **Never run**, loses data, spends money, or needs a person: then the report names it for you). The `install` row is the frozen install orc-review runs inside a range's worktree, never a link to another checkout's install.
 
 | Check     | Command                                               | When                                                                                                                                                                                                                      |
 | --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,6 +99,7 @@ Paths left out of the diff the reviewers read: `public/demos/**` (committed snap
 - The accent written as an arbitrary value (`text-[var(--color-accent)]`), and the islands' `[var(--color-*)]` classes, resolve to the same tokens as the named utilities.
 - `EmbeddedPage.astro` reaches into its same-origin embed's DOM by design.
 - Preview `DemoFrame.astro` iframes (with `href`) use `sandbox="allow-scripts allow-same-origin"`, and interactive ones (no `href`) are unsandboxed on purpose, for cross-origin demo sites Ryan owns; the same-origin snapshot fallback gets an empty sandbox.
+- `Logo.astro` hard-codes `#22c55e` for the mark's inner square on purpose: the green is the fixed brand colour (comment in `src/components/Logo.astro`), not a second accent or an off-token status colour.
 - English only (`docs/BRIEF.md` section 9); no i18n, no CMS, no newsletter.
 - Static pages carry no sitemap `lastmod` (comment in `astro.config.mjs`); only insights do.
 - `_references/` is excluded from lint and TypeScript on purpose.
