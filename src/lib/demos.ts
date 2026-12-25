@@ -113,6 +113,11 @@ export interface DemoFrameState {
 	snapshotSrc?: string;
 	/** Dark fallback snapshot path, present once a dark snapshot exists. */
 	snapshotDarkSrc?: string;
+	/**
+	 * Present, as an empty string, when the live page can't render dark, so the
+	 * dark snapshot stands in for it.
+	 */
+	darkStandIn?: string;
 	/** Present, as an empty string, on a frame that follows the site theme. */
 	themed?: string;
 	/** `'snapshot'` once the frame has fallen back to its snapshot. */
@@ -128,7 +133,8 @@ export function isThemedFrame(state: DemoFrameState): boolean {
 /**
  * Gets the URL a frame should show in `theme`: its live page, or its snapshot
  * once it has fallen back. A themed frame in dark mode shows the dark snapshot
- * when one exists and the light one otherwise.
+ * when one exists and the light one otherwise. It also shows the dark snapshot
+ * while the live page is up but can't render dark itself.
  */
 export function frameSrc(state: DemoFrameState, theme: DemoTheme): string | undefined {
 	const themed = isThemedFrame(state);
@@ -137,7 +143,15 @@ export function frameSrc(state: DemoFrameState, theme: DemoTheme): string | unde
 			? (state.snapshotDarkSrc ?? state.snapshotSrc)
 			: state.snapshotSrc;
 	}
+	if (themed && theme === 'dark' && state.darkStandIn !== undefined && state.snapshotDarkSrc) {
+		return state.snapshotDarkSrc;
+	}
 	return state.liveSrc && themed ? themedUrl(state.liveSrc, theme) : state.liveSrc;
+}
+
+/** Returns `true` when `src` is one of the frame's snapshots, not its live page. */
+export function isSnapshotSrc(state: DemoFrameState, src: string): boolean {
+	return src === state.snapshotSrc || src === state.snapshotDarkSrc;
 }
 
 const PROBE_TIMEOUT_MS = 5000;
@@ -230,3 +244,34 @@ export function rendersDark(html: string): boolean {
 	// Compare whole tokens: `\bdark\b` would also match `no-dark`.
 	return classes.split(/\s+/).includes('dark');
 }
+
+const ROOT_TAG = /<html\b([^>]*)>/i;
+
+/**
+ * Turns on a light page's own dark theme by adding the `dark` class its
+ * stylesheet keys on to the root `<html>`, as the live app does.
+ *
+ * @throws {Error} If the page has no root tag, or the tag already has a class or
+ *     style, because a browser ignores a repeated attribute and the page would
+ *     stay light.
+ */
+export function applyDarkTheme(html: string): string {
+	const attributes = ROOT_TAG.exec(html)?.[1];
+	if (attributes === undefined || /\s(?:class|style)=/i.test(attributes)) {
+		throw new Error('the page root cannot take the dark theme');
+	}
+	return html.replace(ROOT_TAG, `<html${attributes} class="dark" style="color-scheme: dark">`);
+}
+
+/** One entry of public/demos/manifest.json, keyed by snapshot id. */
+export interface SnapshotEntry {
+	/** Live URL the snapshot was captured from. */
+	url: string;
+	/** ISO time of the capture. */
+	capturedAt: string;
+	/** The live page ignored `?theme=dark`, so the capture applied it. */
+	darkStandIn?: true;
+}
+
+/** public/demos/manifest.json. */
+export type SnapshotManifest = Record<string, SnapshotEntry>;

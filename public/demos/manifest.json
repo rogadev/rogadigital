@@ -1,22 +1,32 @@
 {
 	"puntledge-home": {
 		"url": "https://puntledge.ca/demo/home",
-		"capturedAt": "2026-11-08T17:51:00.051Z"
+		"capturedAt": "2026-12-25T05:33:56.336Z"
 	},
 	"puntledge-map": {
 		"url": "https://puntledge.ca/demo/map",
-		"capturedAt": "2026-11-08T17:51:00.755Z"
+		"capturedAt": "2026-12-25T05:33:56.969Z"
 	},
 	"puntledge-report": {
 		"url": "https://puntledge.ca/demo/report",
-		"capturedAt": "2026-11-08T17:51:01.275Z"
+		"capturedAt": "2026-12-25T05:33:57.443Z"
 	},
 	"dispatch-board": {
-		"url": "https://trips.roga.dev/preview/board",
-		"capturedAt": "2026-11-09T19:48:50.746Z"
+		"url": "https://trips.roga.dev/preview/board?theme=light",
+		"capturedAt": "2026-12-25T05:33:50.996Z"
 	},
 	"dispatch-driver": {
-		"url": "https://trips.roga.dev/preview/driver",
-		"capturedAt": "2026-11-09T19:48:51.557Z"
+		"url": "https://trips.roga.dev/preview/driver?theme=light",
+		"capturedAt": "2026-12-25T05:33:52.611Z"
+	},
+	"dispatch-board-dark": {
+		"url": "https://trips.roga.dev/preview/board?theme=dark",
+		"capturedAt": "2026-12-25T05:33:51.830Z",
+		"darkStandIn": true
+	},
+	"dispatch-driver-dark": {
+		"url": "https://trips.roga.dev/preview/driver?theme=dark",
+		"capturedAt": "2026-12-25T05:33:53.437Z",
+		"darkStandIn": true
 	}
 }

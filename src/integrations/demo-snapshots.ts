@@ -9,7 +9,9 @@
  * from our own origin with zero requests to the live site, so DemoFrame.astro
  * can serve it when the live site is down or answering with an error.
  * A themed page (one that accepts ?theme=) gets a light and a dark snapshot,
- * listed by snapshotCaptures() in src/lib/demos.ts.
+ * listed by snapshotCaptures() in src/lib/demos.ts. If the live page ignores
+ * ?theme=dark, its dark snapshot is made from the light page and marked
+ * `darkStandIn` in the manifest.
  *
  * Snapshots and public/demos/manifest.json are committed to git — that is the
  * "past snapshot" store. A snapshot younger than MAX_AGE_DAYS is left alone;
@@ -20,7 +22,13 @@ import type { AstroIntegration, AstroIntegrationLogger } from 'astro';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEMO_SITES, rendersDark, snapshotCaptures } from '../lib/demos';
+import {
+	applyDarkTheme,
+	DEMO_SITES,
+	rendersDark,
+	snapshotCaptures,
+	type SnapshotManifest,
+} from '../lib/demos';
 import {
 	dataUriMimeType,
 	sanitizeSnapshotHtml,
@@ -34,8 +42,6 @@ const MAX_INLINE_BYTES = 2 * 1024 * 1024;
 
 const OUT_DIR = fileURLToPath(new URL('../../public/demos/', import.meta.url));
 const MANIFEST_FILE = join(OUT_DIR, 'manifest.json');
-
-type Manifest = Record<string, { url: string; capturedAt: string }>;
 
 export default function demoSnapshots(): AstroIntegration {
 	return {
@@ -70,14 +76,18 @@ async function refreshSnapshots(logger: AstroIntegrationLogger): Promise<void> {
 
 			try {
 				// oxlint-disable-next-line no-await-in-loop -- capture pages one at a time to keep load on the live site gentle
-				const html = await archivePage(url, site.origin);
-				// A live site that predates ?theme= serves its light page; saving
-				// that as the dark snapshot would show light inside a dark site.
-				if (theme === 'dark' && !rendersDark(html)) {
-					throw new Error('the live page ignored ?theme=dark');
-				}
+				let html = await archivePage(url, site.origin);
+				// A live site that predates ?theme= serves its light page. Turn on its
+				// dark theme here, and record it, so DemoFrame.astro shows this
+				// snapshot in dark mode until a capture comes back dark by itself.
+				const darkStandIn = theme === 'dark' && !rendersDark(html);
+				if (darkStandIn) html = applyDarkTheme(html);
 				writeFileSync(file, html);
-				manifest[id] = { url, capturedAt: new Date().toISOString() };
+				manifest[id] = {
+					url,
+					capturedAt: new Date().toISOString(),
+					...(darkStandIn && { darkStandIn }),
+				};
 				dirty = true;
 				logger.info(`${id}: captured (${Math.round(html.length / 1024)} KB)`);
 			} catch (err) {
@@ -91,9 +101,9 @@ async function refreshSnapshots(logger: AstroIntegrationLogger): Promise<void> {
 	if (dirty) writeFileSync(MANIFEST_FILE, JSON.stringify(manifest, null, '\t') + '\n');
 }
 
-function readManifest(): Manifest {
+function readManifest(): SnapshotManifest {
 	try {
-		return JSON.parse(readFileSync(MANIFEST_FILE, 'utf8')) as Manifest;
+		return JSON.parse(readFileSync(MANIFEST_FILE, 'utf8')) as SnapshotManifest;
 	} catch {
 		return {};
 	}

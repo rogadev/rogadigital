@@ -17,11 +17,12 @@
  *
  * With `themed` set, the frame follows the site's light or dark theme: the
  * live URL carries `?theme=`, the snapshot switches to `snapshotDark` in dark
- * mode, and both update when the visitor toggles the theme.
+ * mode, and both update when the visitor toggles the theme. While the live site
+ * can't render dark, the dark snapshot also stands in for it in dark mode.
  */
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { themedUrl } from '../lib/demos';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { frameSrc, isSnapshotSrc, themedUrl, type SnapshotManifest } from '../lib/demos';
 
 interface Props {
 	kind?: 'desktop' | 'phone';
@@ -65,17 +66,31 @@ const {
 
 const native = kind === 'desktop' ? { w: 1280, h: 800 } : { w: 390, h: 780 };
 const chromeLabel = label ?? new URL(src).hostname;
+const publicDir = join(process.cwd(), 'public');
+// A page whose capture has never succeeded has no dark snapshot; dark mode then
+// falls back to the light one.
+const darkSnapshot =
+	themed && snapshotDark && existsSync(join(publicDir, snapshotDark)) ? snapshotDark : undefined;
+const manifestFile = join(publicDir, 'demos', 'manifest.json');
+const manifest: SnapshotManifest =
+	darkSnapshot && existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) : {};
+const darkStandIn = darkSnapshot
+	? manifest[basename(darkSnapshot, '.html')]?.darkStandIn
+	: undefined;
+const frameState = {
+	liveSrc: src,
+	snapshotSrc: snapshot,
+	snapshotDarkSrc: darkSnapshot,
+	darkStandIn: darkStandIn ? '' : undefined,
+	themed: themed ? '' : undefined,
+};
 // The site renders dark until its head script finds a light preference, so the
 // markup asks for dark. For a light visitor, the inline script right after the
 // iframe switches it to light while the page parses, before the lazy load can
 // start; without JavaScript the frame stays dark and still works.
-const initialSrc = themed ? themedUrl(src, 'dark') : src;
-// A dark snapshot exists only once the live site has served ?theme=dark to a
-// capture; until then, dark mode falls back to the light snapshot.
-const darkSnapshot =
-	themed && snapshotDark && existsSync(join(process.cwd(), 'public', snapshotDark))
-		? snapshotDark
-		: undefined;
+const initialSrc = frameSrc(frameState, 'dark') ?? src;
+const lightSrc = themedUrl(src, 'light');
+const liveSandbox = href ? 'allow-scripts allow-same-origin' : undefined;
 ---
 
 <figure class:list={['demo-frame not-prose relative', className]} data-demo-frame>
@@ -114,11 +129,14 @@ const darkSnapshot =
 				data-live-src={src}
 				data-snapshot-src={snapshot}
 				data-snapshot-dark-src={darkSnapshot}
-				data-themed={themed ? '' : undefined}
+				data-dark-stand-in={frameState.darkStandIn}
+				data-themed={frameState.themed}
+				data-live-sandbox={liveSandbox}
+				data-light-src={themed ? lightSrc : undefined}
 				width={native.w}
 				height={native.h}
 				inert={href ? true : undefined}
-				sandbox={href ? 'allow-scripts allow-same-origin' : undefined}
+				sandbox={isSnapshotSrc(frameState, initialSrc) ? '' : liveSandbox}
 				class:list={[!href && 'demo-interactive']}
 			></iframe>
 			{themed && <script is:inline>
@@ -127,9 +145,12 @@ const darkSnapshot =
 					const frame = document.currentScript?.previousElementSibling;
 					if (!(frame instanceof HTMLIFrameElement)) return;
 					if (!document.documentElement.classList.contains('light')) return;
-					const url = new URL(frame.src);
-					url.searchParams.set('theme', 'light');
-					frame.src = url.href;
+					const { lightSrc, liveSandbox } = frame.dataset;
+					if (!lightSrc) return;
+					// The dark markup may be a sandboxed snapshot; the live page needs its own sandbox.
+					if (liveSandbox === undefined) frame.removeAttribute('sandbox');
+					else frame.setAttribute('sandbox', liveSandbox);
+					frame.src = lightSrc;
 				})();
 			</script>}
 			{href && (
@@ -196,7 +217,7 @@ const darkSnapshot =
 </style>
 
 <script>
-	import { frameSrc, isThemedFrame, probeDemo, type DemoTheme } from '../lib/demos';
+	import { frameSrc, isSnapshotSrc, isThemedFrame, probeDemo, type DemoTheme } from '../lib/demos';
 
 	// One probe per unique live URL, shared by every frame that shows it.
 	const probes = new Map<string, Promise<boolean>>();
@@ -215,7 +236,15 @@ const darkSnapshot =
 	const show = (iframe: HTMLIFrameElement, theme: DemoTheme) => {
 		const next = frameSrc(iframe.dataset, theme);
 		// Reassigning an unchanged src would reload the frame for nothing.
-		if (next && iframe.src !== new URL(next, location.href).href) iframe.src = next;
+		if (!next || iframe.src === new URL(next, location.href).href) return;
+		// Snapshots are served from our own origin, so an empty sandbox (no
+		// scripts, unique origin) keeps captured third-party HTML from acting as
+		// rogadigital.com. A sandbox applies from the next load, so set it first.
+		const { liveSandbox } = iframe.dataset;
+		if (isSnapshotSrc(iframe.dataset, next)) iframe.setAttribute('sandbox', '');
+		else if (liveSandbox === undefined) iframe.removeAttribute('sandbox');
+		else iframe.setAttribute('sandbox', liveSandbox);
+		iframe.src = next;
 	};
 
 	const frames = [...document.querySelectorAll<HTMLIFrameElement>('iframe[data-live-src]')];
@@ -226,10 +255,6 @@ const darkSnapshot =
 		if (!live || !iframe.dataset.snapshotSrc) continue;
 		void isUp(live).then((up) => {
 			if (up) return;
-			// Snapshots are served from our own origin, so an empty sandbox (no
-			// scripts, unique origin) keeps captured third-party HTML from acting
-			// as rogadigital.com. Set before src so the first load is sandboxed.
-			iframe.setAttribute('sandbox', '');
 			iframe.dataset.showing = 'snapshot';
 			show(iframe, siteTheme());
 			iframe.closest('[data-demo-frame]')?.classList.add('is-snapshot');

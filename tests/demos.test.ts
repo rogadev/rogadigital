@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	applyDarkTheme,
 	demoPage,
 	demoSite,
 	frameSrc,
+	isSnapshotSrc,
 	probeDemo,
 	rendersDark,
 	snapshotCaptures,
@@ -96,6 +98,35 @@ describe('rendersDark', () => {
 	});
 });
 
+describe('applyDarkTheme', () => {
+	it('turns a light page dark and keeps its other attributes', () => {
+		const dark = applyDarkTheme('<!doctype html>\n<html lang="en">\n<body class="x">');
+		expect(rendersDark(dark)).toBe(true);
+		expect(dark).toContain('<html lang="en" class="dark" style="color-scheme: dark">');
+		expect(dark).toContain('<body class="x">');
+	});
+
+	it('refuses a root element whose class or style it would duplicate', () => {
+		expect(() => applyDarkTheme('<html class="light">')).toThrow(/root/);
+		expect(() => applyDarkTheme('<html style="color-scheme: light">')).toThrow(/root/);
+		expect(() => applyDarkTheme('no html at all')).toThrow(/root/);
+	});
+});
+
+describe('isSnapshotSrc', () => {
+	const state = {
+		liveSrc: 'https://trips.roga.dev/preview/board',
+		snapshotSrc: '/demos/b.html',
+		snapshotDarkSrc: '/demos/b-dark.html',
+	};
+
+	it('tells our own snapshots from the live page', () => {
+		expect(isSnapshotSrc(state, '/demos/b.html')).toBe(true);
+		expect(isSnapshotSrc(state, '/demos/b-dark.html')).toBe(true);
+		expect(isSnapshotSrc(state, `${state.liveSrc}?theme=dark`)).toBe(false);
+	});
+});
+
 describe('frameSrc', () => {
 	const live = 'https://trips.roga.dev/preview/board';
 	const themed = { liveSrc: live, snapshotSrc: '/demos/b.html', themed: '' };
@@ -117,6 +148,16 @@ describe('frameSrc', () => {
 
 	it('falls back to the light snapshot in dark mode without a dark one', () => {
 		expect(frameSrc({ ...themed, showing: 'snapshot' }, 'dark')).toBe('/demos/b.html');
+	});
+
+	it('stands the dark snapshot in for a live page that has no dark theme', () => {
+		const state = { ...themed, snapshotDarkSrc: '/demos/b-dark.html', darkStandIn: '' };
+		expect(frameSrc(state, 'dark')).toBe('/demos/b-dark.html');
+		expect(frameSrc(state, 'light')).toBe(`${live}?theme=light`);
+	});
+
+	it('keeps the live page when the stand-in snapshot is missing', () => {
+		expect(frameSrc({ ...themed, darkStandIn: '' }, 'dark')).toBe(`${live}?theme=dark`);
 	});
 
 	it('ignores a dark snapshot on an unthemed frame', () => {
