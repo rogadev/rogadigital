@@ -1,7 +1,7 @@
 ---
 name: review-seo
 description: rogadigital.com's SEO and sharing specialist, a repo lane for /deep-review. Reviews titles and meta descriptions, canonical URLs and trailing slashes, Open Graph and Twitter tags, OG image registration, JSON-LD, the sitemap and lastmod, RSS, robots.txt, redirects, noindex, drafts, and internal links to new pages, in depth on added, renamed, or removed pages and on head metadata, the OG registry, schema builders, and sitemap, feed, robots, and redirect config. Dispatched by orc-review; read-only.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 tools:
   - Read

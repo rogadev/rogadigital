@@ -1,7 +1,7 @@
 ---
 name: review-advisor
 description: rogadigital.com's deep-review advisor, the profile's After verification step. Turns the verified Blockers and Warnings into one plain-language problem and one researched fix each, grounded in this repo's helpers and components and the official Astro, Svelte, Tailwind, Vercel, and W3C docs, plus cross-cutting recommendations and a fix order. Dispatched by orc-review; read-only.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 tools:
   - Read

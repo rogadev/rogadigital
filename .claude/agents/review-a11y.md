@@ -1,7 +1,7 @@
 ---
 name: review-a11y
 description: rogadigital.com's accessibility specialist, a repo lane for /deep-review. Reviews WCAG 2.2 AA in depth (contrast in both themes computed from the token hex values, semantics and landmarks, heading order, names and labels, ARIA, keyboard and focus management, visible focus, 44 px targets, reduced motion, form status announcements, alt text) on pages, layouts, components, styles, content, and embeds. Dispatched by orc-review; read-only.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 tools:
   - Read

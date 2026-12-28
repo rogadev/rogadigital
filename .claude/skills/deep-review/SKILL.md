@@ -2,14 +2,14 @@
 name: deep-review
 description: Deep review of a branch or range in rogadigital.com (Astro 7 with Svelte 5 islands on Vercel), sized to what changed. Use when the user says "/deep-review", "review my branch", "review my changes", "review dev before the PR", "review PR #N", or "is this ready to merge". Prefer it over the built-in /code-review in this repo.
 argument-hint: "[ref | a..b | #PR | working] [quick | full] [auto]"
-based-on: orc-review@2.10.0
-template: 7
-template-reviewed: 7
+based-on: orc-review@2.12.0
+template: 9
+template-reviewed: 9
 ---
 
 # Deep review: rogadigital.com
 
-This is a project profile for orc-pack's `orc-review` skill. First check that this repo's own `.claude/` holds `skills/orc-review/SKILL.md`, `skills/orc/references/standards/`, and, in `agents/`, every generic lane `orc-review` dispatches (`quality-reviewer`, `security-reviewer`, `architecture-reviewer`, `ui-reviewer`, `test-coverage-reviewer`, `comment-reviewer`, `fallow`, `usages`, `verifier`, `lint`, `typecheck`, and `test`). When any is missing, even if `~/.claude/` or a plugin has it, stop: name the missing pieces, say the fix is `/orc-review update`, which installs them at project scope to commit with this profile, and run no lanes. Never run a partial review. Otherwise invoke the `orc-review` skill with `$ARGUMENTS (profile: .claude/skills/deep-review/SKILL.md)` and run its workflow with the profile below. Edit only the profile; the workflow lives in `orc-review` and updates with the pack. The pack's generic lanes are the base; **Repo lanes** adds this project's specialists only where the base is thin.
+This is a project profile for orc-pack's `orc-review` skill. First check that this repo's own `.claude/` holds `skills/orc-review/SKILL.md`, `skills/orc/references/standards/`, and, in `agents/`, every generic lane `orc-review` dispatches (`quality-reviewer`, `security-reviewer`, `architecture-reviewer`, `ui-reviewer`, `test-coverage-reviewer`, `comment-reviewer`, `change-reviewer`, `fallow`, `usages`, `verifier`, `lint`, `typecheck`, and `test`). When any is missing, even if `~/.claude/` or a plugin has it, stop: name the missing pieces, say the fix is `/orc-review update`, which installs them at project scope to commit with this profile, and run no lanes. Never run a partial review. Otherwise invoke the `orc-review` skill with `$ARGUMENTS (profile: .claude/skills/deep-review/SKILL.md)` and run its workflow with the profile below. Edit only the profile; the workflow lives in `orc-review` and updates with the pack. The pack's generic lanes are the base; **Repo lanes** adds this project's specialists only where the base is thin.
 
 ## Stack
 
@@ -98,7 +98,8 @@ Paths left out of the diff the reviewers read: `public/demos/**` (committed snap
 - The benchmarks chart uses `client:load` on purpose (comment in `src/pages/labs/benchmarks.astro`).
 - The accent written as an arbitrary value (`text-[var(--color-accent)]`), and the islands' `[var(--color-*)]` classes, resolve to the same tokens as the named utilities.
 - `EmbeddedPage.astro` reaches into its same-origin embed's DOM by design.
-- Preview `DemoFrame.astro` iframes (with `href`) use `sandbox="allow-scripts allow-same-origin"`, and interactive ones (no `href`) are unsandboxed on purpose, for cross-origin demo sites Ryan owns; the same-origin snapshot fallback gets an empty sandbox.
+- Preview `DemoFrame.astro` iframes (with `href`) use `sandbox="allow-scripts allow-same-origin"`, and interactive ones (no `href`) are unsandboxed on purpose, for cross-origin demo sites Ryan owns; a same-origin snapshot always gets an empty sandbox.
+- A themed `DemoFrame.astro` shows its dark snapshot in dark mode while the live demo is up, when `public/demos/manifest.json` marks that capture `darkStandIn`: the live page can't render dark yet (comments in `DemoFrame.astro` and `src/integrations/demo-snapshots.ts`).
 - `Logo.astro` hard-codes `#22c55e` for the mark's inner square on purpose: the green is the fixed brand colour (comment in `src/components/Logo.astro`), not a second accent or an off-token status colour.
 - English only (`docs/BRIEF.md` section 9); no i18n, no CMS, no newsletter.
 - Static pages carry no sitemap `lastmod` (comment in `astro.config.mjs`); only insights do.
@@ -152,8 +153,14 @@ Paths: `vercel.json`, `package.json`, `pnpm-workspace.yaml`, `.github/**`, `astr
 
 ## After verification
 
-`review-advisor` runs when at least one Blocker or Warning survives verification. It reads the verified findings, researches each fix in this repo's own helpers and components and in the official Astro, Svelte, Tailwind, Vercel, and W3C docs, and returns each finding as one plain-language problem and one recommended fix, plus cross-cutting recommendations and a fix order. Its answer replaces the wording and order of the Blockers and Warnings in the report and adds a **Recommendations** and **Fix order** section; it never changes a severity or the verdict.
+`review-advisor` runs when at least one Blocker or Warning survives verification. It reads the verified findings, researches each fix in this repo's own helpers and components and in the official Astro, Svelte, Tailwind, Vercel, and W3C docs, and returns each finding as one plain-language problem and one recommended fix, plus cross-cutting recommendations and a fix order. Its answer replaces the wording and order of the Blockers and Warnings in the report, in its fix order, and may add recommendations for shared root causes; it never changes a severity or the verdict.
 
 ## Report destination
 
-`tmp/reviews/` (gitignored). No record command.
+Save each report to `tmp/reviews/`, then record the review with the command below. The review fills in the angle brackets each time it runs, so they stay as they are here.
+
+```bash
+node .claude/skills/deep-review/scripts/ledger.mjs --from <merge base> --to <end sha> --verdict <ready|fixes|not-ready|incomplete> --blockers <n> --warnings <n> --nits <n> --report <saved report>
+```
+
+**Ready to merge** is `ready`, **Ready after small fixes** is `fixes`, **Not ready** is `not-ready`, and **Review incomplete** is `incomplete`.

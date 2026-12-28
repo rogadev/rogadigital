@@ -1,11 +1,66 @@
 # orc-pack provenance
 
-- Pack version: 2.10.0 (released)
+- Pack version: 2.12.0 (released)
 - Source repo: rogadev/orc-pack (https://github.com/rogadev/orc-pack)
-- Source commit: 11bda2b (tag v2.10.0)
+- Source commit: 9e5a154 (tag v2.12.0)
 - Scope: project (.claude/)
 - Installed: 2026-12-01
 - Fallow: 3.59.1, the global CLI already on this machine and the latest on npm on 2026-12-21 (signature verified by fallow itself). No dependency-vetter run covers this version, and it is not a dependency of this repo.
+
+## 2026-12-28 update (v2.10.0 -> v2.12.0)
+
+Applied by `/orc-review update`, which refreshed the pack before the profile. The update spans 2.11.0 and 2.12.0. Before copying, every installed pack file was compared with the v2.10.0 kit (`check-install.mjs` against the v2.10.0 tag): none differed, so there were no local edits to keep. Then every file under the v2.12.0 kit's `skills/` and `agents/` (tag v2.12.0, commit 9e5a154) was copied over the install. The review template moves from 7 to 9.
+
+- Content changed (26):
+  - agents/architecture-reviewer.md
+  - agents/comment-reviewer.md
+  - agents/dependency-vetter.md
+  - agents/issue-auditor.md
+  - agents/orc-updater.md
+  - agents/quality-reviewer.md
+  - agents/security-reviewer.md
+  - agents/setup-auditor.md
+  - agents/skill-vetter.md
+  - agents/test-coverage-reviewer.md
+  - agents/ui-reviewer.md
+  - agents/verifier.md
+  - skills/issues/SKILL.md
+  - skills/orc-review/SKILL.md
+  - skills/orc-review/references/lane-template.md
+  - skills/orc-review/references/profile-template.md
+  - skills/orc-review/references/setup.md
+  - skills/orc-review/references/template-changes.md
+  - skills/orc/SKILL.md
+  - skills/orc/references/progress-bar.md
+  - skills/shipcheck/SKILL.md
+  - skills/triage/SKILL.md
+  - skills/triage/references/investigate.md
+  - skills/triage/references/report.md
+  - skills/update-orc/SKILL.md
+  - skills/update-orc/references/check-install.mjs
+- Marker only, `pack: orc-pack@2.10.0` -> `pack: orc-pack@2.12.0` (9):
+  - agents/fallow.md
+  - agents/lint.md
+  - agents/test.md
+  - agents/typecheck.md
+  - agents/usages.md
+  - skills/do/SKILL.md
+  - skills/fix/SKILL.md
+  - skills/retro/SKILL.md
+  - skills/tiedown/SKILL.md
+- Added (4):
+  - agents/change-reviewer.md
+  - skills/orc-review/references/ledger.mjs
+  - skills/orc/references/branches.md
+  - skills/orc/references/sessions.md
+- Removed, a pack-marked file the kit no longer ships (0):
+  - none
+- Preserved local edits: none.
+- Review ledger (template item 9.1): `skills/deep-review/scripts/ledger.mjs` is a byte-for-byte copy of `skills/orc-review/references/ledger.mjs`. `tmp/` was already gitignored, so no ignore line was added.
+- Models (template item 9.2): the repo's four review lanes move to `claude-sonnet-5-6`, and `agents/review-advisor.md` to `claude-opus-5-6`.
+- Formatter: `.prettierignore` already lists `.claude/`, which covers the new files, so no ignore was added.
+- Fallow: not re-vetted or updated in this run.
+- Verification: `check-install.mjs <kit v2.12.0> .claude` printed `55 match, 0 missing, 0 different, 0 repo-owned at a pack name, 0 stale, 0 preserved, 0 declined, 12 project's own` and `RESULT: PASS`.
 
 ## 2026-12-21 update (v2.7.1 -> v2.10.0)
 
